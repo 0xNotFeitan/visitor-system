@@ -1,132 +1,139 @@
 <?php
-// backup_records.php
+// Verify authentication and active session token.
+require_once 'admin_auth.php';
+
+// Get the authenticated user's role.
+$role = $_SESSION['role'] ?? '';
+
+// Create a CSRF token for the export form.
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+// Load destination options for Super Admin and Director.
+$destinationOptions = [];
+
+if (in_array($role, ['super_admin', 'director'], true)) {
+    $destinationResult = $conn->query(
+        "SELECT id, name FROM destinations ORDER BY name ASC"
+    );
+
+    if ($destinationResult === false) {
+        error_log(
+            'Export form destinations query failed: ' . $conn->error
+        );
+
+        http_response_code(500);
+        exit('Unable to load destinations. Please try again later.');
+    }
+
+    while ($row = $destinationResult->fetch_assoc()) {
+        $destinationOptions[] = $row;
+    }
+
+    $destinationResult->free();
+}
 ?>
 <!DOCTYPE html>
 <html>
+
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Export Visitor Records</title>
   <link rel="stylesheet" href="style.css">
-  <style>
-    body {
-      margin: 0;
-      font-family: Arial, sans-serif;
-      background-color: #f5f6fa;
-    }
-    .container {
-      padding: 20px;
-      margin-top: 100px;
-      max-width: 600px;
-      margin-left: auto;
-      margin-right: auto;
-      background-color: #fff;
-      border-radius: 10px;
-      box-shadow: 0 0 10px rgba(0,0,0,0.1);
-    }
-    h2 {
-      text-align: center;
-    }
-    form label {
-      display: block;
-      margin: 10px 0 5px;
-    }
-    form input, form select {
-      width: 90%;
-      padding: 10px;
-      margin-bottom: 15px;
-      border: 1px solid #ccc;
-      border-radius: 5px;
-    }
-    form button {
-      background-color: #1a73e8;
-      color: white;
-      padding: 10px 16px;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
-      width: 100%;
-    }
-    form button:hover {
-      background-color: #155ac6;
-    }
-    .dropdown {
-      position: fixed;
-      top: 15px;
-      right: 20px;
-      z-index: 1000;
-    }
-    .dropdown-button {
-      padding: 10px 16px;
-      font-size: 16px;
-      background-color: #1a73e8;
-      color: white;
-      border: none;
-      border-radius: 5px;
-      cursor: pointer;
-    }
-    .dropdown-content {
-      display: none;
-      position: absolute;
-      right: 0;
-      background-color: #ffffff;
-      min-width: 180px;
-      box-shadow: 0px 8px 16px rgba(0,0,0,0.2);
-      border-radius: 8px;
-    }
-    .dropdown-content a {
-      color: black;
-      padding: 12px 16px;
-      text-decoration: none;
-      display: block;
-    }
-    .dropdown-content a:hover {
-      background-color: #f1f1f1;
-    }
-    .dropdown.show .dropdown-content {
-      display: block;
-    }
-  </style>
+  <link rel="stylesheet" href="admin-ui.css">
+
 </head>
-<body>
 
-<div class="dropdown">
-  <button class="dropdown-button">☰ Menu</button>
-  <div class="dropdown-content">
-    <a href="admin_dashboard.php">Dashboard</a>
-    <a href="logout.php" style="color: red;">Logout</a>
+
+<body class="admin-layout export-page">
+  <aside class="admin-sidebar">
+    <div class="admin-brand">
+      <img src="ui_logo-removebg-preview.png" alt="Logo">
+      <span>Visitor Management</span>
+    </div>
+
+    <nav class="admin-nav">
+      <a href="admin_dashboard.php">
+        <span class="nav-icon">▦</span>
+        <span class="nav-label">Dashboard</span>
+      </a>
+
+      <a href="backup_records.php" class="active">
+        <span class="nav-icon">⇩</span>
+        <span class="nav-label">Export Records</span>
+      </a>
+
+      <a href="logout.php" class="nav-logout">
+        <span class="nav-icon">↪</span>
+        <span class="nav-label">Logout</span>
+      </a>
+    </nav>
+  </aside>
+
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <div>
+        <span class="topbar-label">ADMINISTRATION</span>
+        <h2>Visitor Management System</h2>
+      </div>
+    </header>
+
+    <main class="admin-content">
+      <h2 class="admin-page-title">EXPORT VISITOR RECORDS</h2>
+
+      <section class="export-card">
+<p class="export-description">
+  <?php if ($role === 'receptionist'): ?>
+    Export today's visitors who are currently checked in.
+  <?php else: ?>
+    Select a date range and choose the format for your visitor records.
+  <?php endif; ?>
+</p>
+
+        <form class="export-form" action="export_data.php" method="POST">
+          <input
+    type="hidden"
+    name="csrf_token"
+    value="<?php echo htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8'); ?>"
+>
+<?php if ($role !== 'receptionist'): ?>
+  <label for="start_date">Start Date</label>
+  <input type="date" id="start_date" name="start_date" required>
+
+  <label for="end_date">End Date</label>
+  <input type="date" id="end_date" name="end_date" required>
+<?php endif; ?>
+                    <?php if (in_array($role, ['super_admin', 'director'], true)): ?>
+            <label for="destination_id">Destination</label>
+            <select id="destination_id" name="destination_id">
+              <option value="">All Destinations</option>
+
+              <?php foreach ($destinationOptions as $destination): ?>
+                <option value="<?= (int) $destination['id'] ?>">
+                  <?= htmlspecialchars(
+                      $destination['name'],
+                      ENT_QUOTES,
+                      'UTF-8'
+                  ) ?>
+                </option>
+              <?php endforeach; ?>
+            </select>
+          <?php endif; ?>
+
+          <label for="format">Export Format</label>
+          <select id="format" name="format" required>
+            <option value="csv">CSV</option>
+            <option value="json">JSON</option>
+          </select>
+
+          <button type="submit">Export Data</button>
+        </form>
+      </section>
+    </main>
   </div>
-</div>
-
-<div class="container">
-  <h2>Export Visitor Records</h2>
-  <form action="export_data.php" method="POST">
-    <label for="start_date">Start Date:</label>
-    <input type="date" name="start_date" required>
-
-    <label for="end_date">End Date:</label>
-    <input type="date" name="end_date" required>
-
-    <label for="format">Export Format:</label>
-    <select name="format" required>
-      <option value="csv">CSV</option>
-      <option value="json">JSON</option>
-    </select>
-
-    <button type="submit">Export Data</button>
-  </form>
-</div>
-
-<script>
-  document.querySelector('.dropdown-button').addEventListener('click', function (e) {
-    e.stopPropagation();
-    document.querySelector('.dropdown').classList.toggle('show');
-  });
-
-  document.addEventListener('click', function (event) {
-    if (!event.target.closest('.dropdown')) {
-      document.querySelector('.dropdown').classList.remove('show');
-    }
-  });
-</script>
 
 </body>
+
 </html>

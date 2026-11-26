@@ -1,5 +1,5 @@
--- Visitor Management System - Sanitized Database Seed
--- IMPORTANT: This file contains synthetic/demo data for development and portfolio use.
+-- Visitor Management System - Installation Database Script
+-- Creates the database tables and inserts sample destinations and unassigned keycards.
 -- It must NOT be treated as production data.
 -- Database: visitor_db
 --
@@ -8,7 +8,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Aug 26, 2026 at 11:52 AM
+-- Updated: Nov 23, 2026
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -44,12 +44,12 @@ CREATE TABLE `destinations` (
 --
 
 INSERT INTO `destinations` (`id`, `name`, `range_start`, `range_end`) VALUES
-(1, 'Director\'s Office', 1000, 1020),
-(2, 'ITeMS Board Secretariat', 2000, 2020),
-(3, 'Gaming Hub', 3000, 3020),
-(4, 'NelFund Support', 4000, 4020),
-(5, 'Directorate\'s', 5000, 5020),
-(19, 'Directorate', 0, 0);
+(1, 'Director\'s Office', 100, 119),
+(2, 'ITeMS Board Secretariat', 200, 219),
+(3, 'Gaming Hub', 300, 319),
+(4, 'NelFund Support', 400, 419),
+(5, 'Directorate\'s', 500, 519);
+
 
 -- --------------------------------------------------------
 
@@ -109,8 +109,8 @@ INSERT INTO `keycards` (`id`, `card_number`, `destination_id`, `is_assigned`) VA
 (215, 217, 2, 0),
 (216, 218, 2, 0),
 (217, 219, 2, 0),
-(218, 100, 1, 1),
-(219, 101, 1, 1),
+(218, 100, 1, 0),
+(219, 101, 1, 0),
 (220, 102, 1, 0),
 (221, 103, 1, 0),
 (222, 104, 1, 0),
@@ -149,7 +149,7 @@ INSERT INTO `keycards` (`id`, `card_number`, `destination_id`, `is_assigned`) VA
 (255, 517, 5, 0),
 (256, 518, 5, 0),
 (257, 519, 5, 0),
-(258, 300, 3, 1),
+(258, 300, 3, 0),
 (259, 301, 3, 0),
 (260, 302, 3, 0),
 (261, 303, 3, 0),
@@ -171,25 +171,62 @@ INSERT INTO `keycards` (`id`, `card_number`, `destination_id`, `is_assigned`) VA
 (277, 319, 3, 0);
 
 -- --------------------------------------------------------
-
 --
+-- Table structure for table `login_attempts`
+--
+
+CREATE TABLE `login_attempts` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `username_hash` char(64) NOT NULL,
+  `ip_address` varchar(45) NOT NULL,
+  `attempted_at` datetime NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_login_attempts_lookup` (`username_hash`, `ip_address`, `attempted_at`),
+  KEY `idx_login_attempts_time` (`attempted_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+--
+-- Table structure for table `admin_availability_log`
+--
+
+CREATE TABLE `admin_availability_log` (
+  `id` bigint(20) unsigned NOT NULL AUTO_INCREMENT,
+  `user_id` int(11) NOT NULL,
+  `old_status` varchar(20) NOT NULL,
+  `new_status` varchar(20) NOT NULL,
+  `status_message` varchar(255) DEFAULT NULL,
+  `ip_address` varchar(45) DEFAULT NULL,
+  `user_agent` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_availability_log_user` (`user_id`),
+  KEY `idx_availability_log_created` (`created_at`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
 -- Table structure for table `notifications`
 --
 
 CREATE TABLE `notifications` (
-  `id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `user_id` int(11) NOT NULL,
+  `visitor_id` int(11) DEFAULT NULL,
+  `destination_id` int(11) DEFAULT NULL,
+  `type` varchar(50) NOT NULL DEFAULT 'visitor_arrival',
+  `title` varchar(150) DEFAULT NULL,
+  `priority` varchar(20) NOT NULL DEFAULT 'normal',
   `message` text NOT NULL,
-  `is_read` tinyint(1) DEFAULT 0,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+  `read_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_notifications_user` (`user_id`),
+  KEY `idx_notifications_visitor` (`visitor_id`),
+  KEY `idx_notifications_destination` (`destination_id`),
+  KEY `idx_notifications_created` (`created_at`),
+  KEY `idx_notifications_read` (`is_read`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `notifications`
---
-
-INSERT INTO `notifications` (`id`, `user_id`, `message`, `is_read`, `created_at`) VALUES
-(1, 1, 'New visitor: Demo Visitor 01 heading to your destination.', 0, '2025-10-02 11:17:53');
 
 -- --------------------------------------------------------
 
@@ -198,30 +235,37 @@ INSERT INTO `notifications` (`id`, `user_id`, `message`, `is_read`, `created_at`
 --
 
 CREATE TABLE `users` (
-  `id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `username` varchar(50) NOT NULL,
   `password` varchar(255) NOT NULL,
   `role` enum('super_admin','director','receptionist','destination_admin') NOT NULL,
-  `destination_id` int(11) DEFAULT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Dumping data for table `users`
---
-
-INSERT INTO `users` (`id`, `username`, `password`, `role`, `destination_id`) VALUES
-(1, 'director', '[REDACTED-DEMO-PASSWORD]', 'director', NULL),
-(5, 'superadmin', '[REDACTED-DEMO-PASSWORD]', 'super_admin', NULL),
-(7, 'reception', '[REDACTED-DEMO-PASSWORD]', 'receptionist', NULL),
-(9, 'gaminghub', '[REDACTED-DEMO-PASSWORD]', 'destination_admin', 3),
-(10, 'nelfund', '[REDACTED-DEMO-PASSWORD]', 'destination_admin', 4),
-(11, 'directorates', '[REDACTED-DEMO-PASSWORD]', 'destination_admin', 5),
-(17, 'itemsboardsecretariat', '[REDACTED-DEMO-PASSWORD]', 'destination_admin', 2),
-(21, 'directorate_admin', '$2y$10$ivGUCFdt5js.hHItLpIm/.4YR7SlO/e98J6/qI.qFhHf85DQHHlLK', 'destination_admin', 19);
+  `destination_id` int(11) DEFAULT NULL,
+  `availability_status` enum('available','busy','unavailable','away') DEFAULT 'available',
+  `status_message` varchar(255) DEFAULT NULL,
+  `last_status_change` timestamp NULL DEFAULT NULL,
+  `must_change_password` tinyint(1) NOT NULL DEFAULT 0,
+  `active_session_token` varchar(64) DEFAULT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `username` (`username`),
+  KEY `fk_admin_destination` (`destination_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
-
 --
+-- Table structure for table `installation_status`
+--
+
+CREATE TABLE `installation_status` (
+  `id` tinyint(1) unsigned NOT NULL,
+  `setup_completed` tinyint(1) NOT NULL DEFAULT 0,
+  `completed_at` datetime DEFAULT NULL,
+  PRIMARY KEY (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+INSERT INTO `installation_status` (`id`, `setup_completed`, `completed_at`)
+VALUES (1, 0, NULL);
+
+-- --------------------------------------------------------
 -- Table structure for table `visitors`
 --
 
@@ -235,67 +279,33 @@ CREATE TABLE `visitors` (
   `faculty_organization` varchar(150) NOT NULL,
   `phone_number` varchar(20) DEFAULT NULL,
   `purpose` varchar(255) NOT NULL,
+  `visitor_message` text DEFAULT NULL,
+  `message_read_at` datetime DEFAULT NULL,
+  `message_subject` varchar(150) DEFAULT NULL,
+  `preferred_return` datetime DEFAULT NULL,
+  `admin_id` int(11) DEFAULT NULL,
+  `availability_snapshot` enum('available','busy','unavailable','away') DEFAULT NULL,
+  `status_message_snapshot` varchar(255) DEFAULT NULL,
+  `queue_status` enum('pending','resolved','scheduled') DEFAULT NULL,
+  `admin_notes` text DEFAULT NULL,
+  `resolved_at` datetime DEFAULT NULL,
   `destination` varchar(100) DEFAULT NULL,
   `time_in` timestamp NOT NULL DEFAULT current_timestamp(),
+  `registered_at` datetime DEFAULT NULL,
   `time_out` datetime DEFAULT NULL,
   `date` date DEFAULT NULL,
   `is_alternate` tinyint(1) DEFAULT 0,
+  `tracking_reference` char(36) DEFAULT NULL,
+  `checkin_reference` char(16) DEFAULT NULL,
+  `checkin_status` enum('pending','checked_in','checked_out','cancelled','expired') DEFAULT NULL,
   `keycard_id` int(11) DEFAULT NULL,
+  `issued_by` int(11) DEFAULT NULL,
+  `issued_at` datetime DEFAULT NULL,
   `status` enum('active','inactive') DEFAULT 'active'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
---
--- Dumping data for table `visitors`
---
 
-INSERT INTO `visitors` (`id`, `token`, `expires_at`, `fullname`, `visitor_type`, `keycard`, `faculty_organization`, `phone_number`, `purpose`, `destination`, `time_in`, `time_out`, `date`, `is_alternate`, `keycard_id`, `status`) VALUES
-(1, NULL, NULL, 'Demo Visitor 01', '', NULL, 'Arts', '0000000002', 'owner', 'Director\'s Office', '2025-07-23 00:23:08', '2025-07-22 20:10:55', '2025-07-22', 0, NULL, 'active'),
-(2, NULL, NULL, 'Demo Visitor 02', '', NULL, 'sdsd', '7681221', 'owner', 'Director\'s Office', '2025-07-23 18:34:12', '2025-07-23 11:34:20', '2025-07-23', 0, NULL, 'active'),
-(3, NULL, NULL, 'Demo Visitor 02', '', NULL, 'sdsd', '0000000000', 'owner', 'Director\'s Office', '2025-07-23 18:34:59', '2025-07-23 11:35:11', '2025-07-23', 0, NULL, 'active'),
-(4, NULL, NULL, 'ethakpemi jude', '', NULL, 'Arts', '0000000000', 'owner', 'Director\'s Office', '2025-07-29 17:59:16', '2025-07-29 10:59:26', '2025-07-29', 0, NULL, 'active'),
-(5, NULL, NULL, 'Demo Visitor 02', '', NULL, 'sdsd', '0000000000', 'sdsdsd', 'Director\'s Office', '2025-07-29 18:37:25', '2025-07-29 11:54:12', '2025-07-29', 0, NULL, 'active'),
-(6, NULL, NULL, 'Demo Visitor 02', '', NULL, 'sdsd', '0000000000', 'ssss', 'Director\'s Office', '2025-07-30 20:24:27', '2025-07-30 14:17:32', '2025-07-30', 0, NULL, 'active'),
-(7, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Engineering', '0000000000', 'visitor', 'Director\'s Office', '2025-08-18 18:35:51', '0000-00-00 00:00:00', '2025-08-18', 0, NULL, 'active'),
-(8, NULL, NULL, 'Demo Visitor 02', 'staff', NULL, 'Faculty of Arts', '0000000000', 'owner', 'home', '2025-08-18 18:44:21', '0000-00-00 00:00:00', '2025-08-18', 1, NULL, 'active'),
-(9, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Education', '0000000000', 'owner', 'Director\'s Office', '2025-08-18 18:45:50', '0000-00-00 00:00:00', '2025-08-18', 0, NULL, 'active'),
-(10, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Education', '0000000000', 'owner', 'ITeMS Board Secretariat', '2025-08-18 18:46:07', '0000-00-00 00:00:00', '2025-08-18', 0, NULL, 'active'),
-(11, NULL, NULL, 'Demo Visitor 02', 'staff', NULL, 'Faculty of Arts', '0000000000', 'sdsd', 'Director\'s Office', '2025-08-18 19:54:51', '0000-00-00 00:00:00', '2025-08-18', 0, NULL, 'active'),
-(12, NULL, NULL, 'Demo Visitor 02', 'staff', NULL, 'Faculty of Education', '0000000000', 'sdsdsd', 'Nelfund Support', '2025-08-18 19:55:04', '0000-00-00 00:00:00', '2025-08-18', 0, NULL, 'active'),
-(13, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'france', '0000000000', 'bb', 'Director\'s Office', '2025-08-18 19:55:17', '0000-00-00 00:00:00', '2025-08-18', 0, NULL, 'active'),
-(15, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Information Technology Services', '0000000000', 'i would like to deliver some letters for the director and as well you can reach me on 920390230293 thank you ma', 'Director\'s Office', '2025-08-18 20:35:10', '0000-00-00 00:00:00', '2025-08-18', 0, NULL, 'active'),
-(16, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'medcine', '0000000000', 'huik', 'Nelfund Support', '2025-09-01 21:40:12', '0000-00-00 00:00:00', '2025-09-01', 0, NULL, 'active'),
-(17, NULL, NULL, 'Demo Visitor 02', 'staff', NULL, 'Faculty of Science', '0000000000', 'dsdsd', 'Director\'s Office', '2025-09-08 23:20:22', '0000-00-00 00:00:00', '2025-09-08', 0, NULL, 'active'),
-(18, NULL, NULL, 'sdsd', 'student', NULL, 'Faculty of Arts', '0000000000', 'sdsd', 'ITeMS Board Secretariat', '2025-09-08 23:20:37', '0000-00-00 00:00:00', '2025-09-08', 1, NULL, 'active'),
-(19, NULL, NULL, 'Demo Visitor 02', 'student', '59FE8F', 'Faculty of Pharmacy', '0000000000', 'gb', 'Gaming Hub', '2025-09-10 20:10:30', '0000-00-00 00:00:00', '2025-09-10', 0, NULL, 'active'),
-(20, NULL, NULL, 'Demo Visitor 02', 'staff', '0827A3', 'Faculty of Veterinary Medicine', '0000000000', 'asaj', 'Gaming Hub', '2025-09-12 17:46:55', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(21, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of The Social Sciences', '0000000000', 'jmnm', 'ITeMS Board Secretariat', '2025-09-12 17:47:54', '0000-00-00 00:00:00', '2025-09-12', 1, NULL, 'active'),
-(22, NULL, NULL, 'Demo Visitor 02', 'staff', NULL, 'Faculty of Pharmacy', '0000000000', 'sdsdsd', '1', '2025-09-12 20:01:18', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(23, NULL, NULL, 'Demo Visitor 02', 'guest', NULL, 'Faculty of Renewable Natural Resources', '0000000000', 'wdwd', '3', '2025-09-12 20:01:41', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(24, NULL, NULL, 'Demo Visitor 02', 'guest', NULL, 'Faculty of Renewable Natural Resources', '0000000002', 'ssss', '3', '2025-09-12 20:10:26', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(25, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Veterinary Medicine', '0000000000', 'aaa', '3', '2025-09-12 20:11:07', '0000-00-00 00:00:00', '2025-09-12', 1, NULL, 'active'),
-(26, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Basic Clinical Sciences', '0000000002', 'sas', '1', '2025-09-12 20:15:57', '0000-00-00 00:00:00', '2025-09-12', 1, NULL, 'active'),
-(27, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Engineering', '0000000002', 'dsds', '1', '2025-09-12 20:20:44', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(28, NULL, NULL, 'Demo Visitor 02', 'staff', NULL, 'Faculty of Environmental Design and Management', '0000000002', 'cscsc', '3', '2025-09-12 20:23:01', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(29, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Engineering', '0000000002', 'hj', '3', '2025-09-12 20:33:10', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(30, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of The Social Sciences', '0000000002', 'hj', '3', '2025-09-12 21:13:12', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(31, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Engineering', '0000000002', 'tyyyyyyyyy', '2', '2025-09-12 21:23:22', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(32, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Engineering', '0000000002', 'thy', '3', '2025-09-12 21:30:32', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(33, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Engineering', '0000000002', 'thy', '3', '2025-09-12 21:34:45', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(34, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Engineering', '0000000002', 'gggggggggggggggg', '3', '2025-09-12 22:02:45', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(35, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Environmental Design and Management', '0000000002', 'dddd', '3', '2025-09-12 22:34:53', '0000-00-00 00:00:00', '2025-09-12', 1, NULL, 'active'),
-(36, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Engineering', '0000000002', 'aaa', '1', '2025-09-12 22:41:50', '0000-00-00 00:00:00', '2025-09-12', 1, NULL, 'active'),
-(37, NULL, NULL, 'Demo Visitor 01', 'student', NULL, 'gwagalaja', '0000000002', 'SEE', '3', '2025-09-12 22:58:22', '0000-00-00 00:00:00', '2025-09-12', 0, NULL, 'active'),
-(38, NULL, NULL, 'Demo Visitor 01', 'student', NULL, 'Faculty of Veterinary Medicine', '0000000002', 'na', '3', '2025-09-12 23:01:52', '0000-00-00 00:00:00', '2025-09-12', 1, NULL, 'active'),
-(39, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Engineering', '0000000002', 'aaaa', '1', '2025-09-17 17:38:42', '2025-09-17 11:41:01', '2025-09-17', 0, NULL, 'active'),
-(40, NULL, NULL, 'Demo Visitor 02', 'staff', NULL, 'Faculty of Veterinary Medicine', '0000000002', 'jh', '1', '2025-09-17 20:34:44', '2025-09-17 16:57:09', '2025-09-17', 0, NULL, 'active'),
-(41, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Veterinary Medicine', '0000000002', 'sssssss', '1', '2025-09-18 00:49:14', '0000-00-00 00:00:00', '2025-09-17', 0, NULL, 'active'),
-(42, NULL, NULL, 'Demo Visitor 02', 'staff', NULL, 'Faculty of Pharmacy', '0000000002', 'hello', '3', '2025-09-22 02:57:28', '0000-00-00 00:00:00', '2025-09-21', 1, NULL, 'active'),
-(43, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of The Social Sciences', '0000000002', 'games', '3', '2025-09-23 02:27:38', '0000-00-00 00:00:00', '2025-09-22', 0, 258, 'active'),
-(44, NULL, NULL, 'Demo Visitor 02', 'student', NULL, 'Faculty of Veterinary Medicine', '0000000002', 'aa', '1', '2025-09-23 05:28:19', '0000-00-00 00:00:00', '2025-09-22', 0, 218, 'active'),
-(45, '6e2511acde84bac0014a4b396d216849d5d36a93f8995f91234f770cad24fddc', '2025-09-24 11:40:45', 'Demo Visitor 02', 'student', NULL, 'Faculty of Veterinary Medicine', '0000000002', 'aaa', '5', '2025-09-23 18:40:45', '2025-09-23 16:03:47', '2025-09-23', 0, 238, 'active'),
-(46, 'c750c254305e3a2e540fb28de5689722a5fedf895fba1e3a6990bcb3e2f606b9', '2025-10-03 13:17:53', 'Demo Visitor 01', 'student', NULL, 'Faculty of Computing', '0000000001', 'Official visit', '1', '2025-10-02 20:17:53', '0000-00-00 00:00:00', '2025-10-02', 0, 219, 'active');
 
---
 -- Indexes for dumped tables
 --
 
@@ -315,27 +325,18 @@ ALTER TABLE `keycards`
   ADD KEY `destination_id` (`destination_id`);
 
 --
--- Indexes for table `notifications`
---
-ALTER TABLE `notifications`
-  ADD PRIMARY KEY (`id`),
-  ADD KEY `user_id` (`user_id`);
-
---
--- Indexes for table `users`
---
-ALTER TABLE `users`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `username` (`username`),
-  ADD KEY `fk_admin_destination` (`destination_id`);
-
---
 -- Indexes for table `visitors`
 --
 ALTER TABLE `visitors`
   ADD PRIMARY KEY (`id`),
   ADD UNIQUE KEY `token` (`token`),
-  ADD KEY `keycard_id` (`keycard_id`);
+  ADD UNIQUE KEY `uq_tracking_reference` (`tracking_reference`),
+  ADD UNIQUE KEY `uq_checkin_reference` (`checkin_reference`),
+  ADD KEY `keycard_id` (`keycard_id`),
+  ADD KEY `idx_queue_status` (`queue_status`),
+  ADD KEY `idx_admin_id` (`admin_id`),
+  ADD KEY `idx_checkin_status` (`checkin_status`),
+  ADD KEY `fk_visitor_issued_by` (`issued_by`);
 
 --
 -- AUTO_INCREMENT for dumped tables
@@ -345,7 +346,7 @@ ALTER TABLE `visitors`
 -- AUTO_INCREMENT for table `destinations`
 --
 ALTER TABLE `destinations`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=20;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
 
 --
 -- AUTO_INCREMENT for table `keycards`
@@ -354,50 +355,58 @@ ALTER TABLE `keycards`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=278;
 
 --
--- AUTO_INCREMENT for table `notifications`
---
-ALTER TABLE `notifications`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
-
---
--- AUTO_INCREMENT for table `users`
---
-ALTER TABLE `users`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=22;
-
---
 -- AUTO_INCREMENT for table `visitors`
 --
 ALTER TABLE `visitors`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=47;
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
 
+--
 --
 -- Constraints for dumped tables
 --
 
 --
--- Constraints for table `keycards`
---
-ALTER TABLE `keycards`
-  ADD CONSTRAINT `keycards_ibfk_1` FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`) ON DELETE CASCADE;
-
---
 -- Constraints for table `notifications`
 --
 ALTER TABLE `notifications`
-  ADD CONSTRAINT `notifications_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+  ADD CONSTRAINT `notifications_ibfk_1`
+  FOREIGN KEY (`user_id`) REFERENCES `users` (`id`)
+  ON DELETE CASCADE
+  ON UPDATE RESTRICT;
 
 --
 -- Constraints for table `users`
 --
 ALTER TABLE `users`
-  ADD CONSTRAINT `fk_admin_destination` FOREIGN KEY (`destination_id`) REFERENCES `destinations` (`id`) ON DELETE SET NULL;
+  ADD CONSTRAINT `fk_admin_destination_restrict`
+  FOREIGN KEY (`destination_id`)
+  REFERENCES `destinations` (`id`)
+  ON DELETE RESTRICT
+  ON UPDATE RESTRICT;
+
+--
+-- Constraints for table `keycards`
+--
+ALTER TABLE `keycards`
+  ADD CONSTRAINT `fk_keycards_destination_restrict`
+  FOREIGN KEY (`destination_id`)
+  REFERENCES `destinations` (`id`)
+  ON DELETE RESTRICT
+  ON UPDATE RESTRICT;
 
 --
 -- Constraints for table `visitors`
 --
 ALTER TABLE `visitors`
-  ADD CONSTRAINT `visitors_ibfk_1` FOREIGN KEY (`keycard_id`) REFERENCES `keycards` (`id`) ON DELETE SET NULL;
+  ADD CONSTRAINT `fk_visitor_admin`
+    FOREIGN KEY (`admin_id`) REFERENCES `users` (`id`)
+    ON DELETE SET NULL ON UPDATE RESTRICT,
+  ADD CONSTRAINT `fk_visitor_issued_by`
+    FOREIGN KEY (`issued_by`) REFERENCES `users` (`id`)
+    ON DELETE SET NULL ON UPDATE RESTRICT,
+  ADD CONSTRAINT `fk_visitors_keycard_restrict`
+    FOREIGN KEY (`keycard_id`) REFERENCES `keycards` (`id`)
+    ON DELETE RESTRICT ON UPDATE RESTRICT;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

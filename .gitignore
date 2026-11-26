@@ -1,24 +1,32 @@
-# Local environment/configuration
+# Local environment and credentials
 .env
 .env.*
 !.env.example
-
-# Database credentials / local configuration
+app_config.php
 config/database.php
 
-# Visitor records and generated data
-backups/
-backup/
+# Local visitor data, exports, backups, and logs
+/backups/
+/backup/
 *.csv
 *.json
-
-# Logs
 *.log
 
-# IDE/editor files
+# Local editor and operating-system files
 .vscode/
 .idea/
-
-# Operating system files
 .DS_Store
 Thumbs.db
+
+# Temporary and recovery copies (never commit these)
+*.backup
+*.backup.*
+*.bak
+*.bak.*
+*.before-*
+*.pre-*
+
+# Historical local database snapshots; keep only the canonical install schema
+/database/visitor_systemold.sql
+/database/*.sql.local-backup
+/database/*.before-*.sql

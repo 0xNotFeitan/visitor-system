@@ -1,0 +1,17 @@
+:{$PORT:80} {
+    root * /app
+
+    @private path /.git* /.env* /database/* /screenshots/* /README.md /.gitignore /Dockerfile.vercel /Caddyfile /app_config.vercel.php
+
+    respond @private 404
+
+    php_server
+}:{$PORT:80} {
+    root * /app
+
+    @private path /.git* /.env* /database/* /screenshots/* /README.md /.gitignore /Dockerfile.vercel /Caddyfile /app_config.vercel.php
+
+    respond @private 404
+
+    php_server
+}

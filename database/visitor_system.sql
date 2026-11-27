@@ -44,11 +44,11 @@ CREATE TABLE `destinations` (
 --
 
 INSERT INTO `destinations` (`id`, `name`, `range_start`, `range_end`) VALUES
-(1, 'Director\\'s Office', 1000, 1020),
+(1, 'Director''s Office', 1000, 1020),
 (2, 'ITeMS Board Secretariat', 2000, 2020),
 (3, 'Gaming Hub', 3000, 3020),
 (4, 'NelFund Support', 4000, 4020),
-(5, 'Directorate\\'s', 5000, 5020);
+(5, 'Directorate''s', 5000, 5020);
 
 
 -- --------------------------------------------------------

@@ -33,11 +33,13 @@ SET time_zone = "+00:00";
 --
 
 CREATE TABLE `destinations` (
-  `id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `name` varchar(100) NOT NULL,
   `range_start` int(11) NOT NULL,
-  `range_end` int(11) NOT NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+  `range_end` int(11) NOT NULL,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `name` (`name`)
+) ENGINE=InnoDB AUTO_INCREMENT=6 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `destinations`
@@ -58,11 +60,14 @@ INSERT INTO `destinations` (`id`, `name`, `range_start`, `range_end`) VALUES
 --
 
 CREATE TABLE `keycards` (
-  `id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `card_number` int(11) NOT NULL,
   `destination_id` int(11) NOT NULL,
-  `is_assigned` tinyint(1) DEFAULT 0
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+  `is_assigned` tinyint(1) DEFAULT 0,
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `card_number` (`card_number`),
+  KEY `destination_id` (`destination_id`)
+) ENGINE=InnoDB AUTO_INCREMENT=106 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `keycards`
@@ -275,7 +280,7 @@ VALUES (1, 0, NULL);
 --
 
 CREATE TABLE `visitors` (
-  `id` int(11) NOT NULL,
+  `id` int(11) NOT NULL AUTO_INCREMENT,
   `token` varchar(64) DEFAULT NULL,
   `expires_at` datetime DEFAULT NULL,
   `fullname` varchar(100) NOT NULL,
@@ -306,67 +311,20 @@ CREATE TABLE `visitors` (
   `keycard_id` int(11) DEFAULT NULL,
   `issued_by` int(11) DEFAULT NULL,
   `issued_at` datetime DEFAULT NULL,
-  `status` enum('active','inactive') DEFAULT 'active'
+  `status` enum('active','inactive') DEFAULT 'active',
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `token` (`token`),
+  UNIQUE KEY `uq_tracking_reference` (`tracking_reference`),
+  UNIQUE KEY `uq_checkin_reference` (`checkin_reference`),
+  KEY `keycard_id` (`keycard_id`),
+  KEY `idx_queue_status` (`queue_status`),
+  KEY `idx_admin_id` (`admin_id`),
+  KEY `idx_checkin_status` (`checkin_status`),
+  KEY `fk_visitor_issued_by` (`issued_by`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 
 
--- Indexes for dumped tables
---
-
---
--- Indexes for table `destinations`
---
-ALTER TABLE `destinations`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `name` (`name`);
-
---
--- Indexes for table `keycards`
---
-ALTER TABLE `keycards`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `card_number` (`card_number`),
-  ADD KEY `destination_id` (`destination_id`);
-
---
--- Indexes for table `visitors`
---
-ALTER TABLE `visitors`
-  ADD PRIMARY KEY (`id`),
-  ADD UNIQUE KEY `token` (`token`),
-  ADD UNIQUE KEY `uq_tracking_reference` (`tracking_reference`),
-  ADD UNIQUE KEY `uq_checkin_reference` (`checkin_reference`),
-  ADD KEY `keycard_id` (`keycard_id`),
-  ADD KEY `idx_queue_status` (`queue_status`),
-  ADD KEY `idx_admin_id` (`admin_id`),
-  ADD KEY `idx_checkin_status` (`checkin_status`),
-  ADD KEY `fk_visitor_issued_by` (`issued_by`);
-
---
--- AUTO_INCREMENT for dumped tables
---
-
---
--- AUTO_INCREMENT for table `destinations`
---
-ALTER TABLE `destinations`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=6;
-
---
--- AUTO_INCREMENT for table `keycards`
---
-ALTER TABLE `keycards`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=106;
-
---
--- AUTO_INCREMENT for table `visitors`
---
-ALTER TABLE `visitors`
-  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=1;
-
---
---
 -- Constraints for dumped tables
 --
 

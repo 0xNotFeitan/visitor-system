@@ -54,17 +54,21 @@ if ($isRemoteDeployment) {
         . '&stream[verify_peer_name]=1'
         . '&stream[cafile]=' . rawurlencode($redisCaFile);
 
-    if (
-        ini_set('session.save_handler', 'redis') === false ||
-        ini_set('session.save_path', $sessionSavePath) === false ||
-        ini_set('redis.session.locking_enabled', '1') === false ||
-        ini_set('redis.session.lock_expire', '60') === false ||
-        ini_set('redis.session.lock_wait_time', '50000') === false ||
-        ini_set('redis.session.lock_retries', '300') === false
-    ) {
-        error_log('Unable to configure the Redis session handler.');
-        http_response_code(503);
-        exit('The system is temporarily unavailable. Please try again later.');
+    $redisSessionSettings = [
+        'session.save_handler' => 'redis',
+        'session.save_path' => $sessionSavePath,
+        'redis.session.locking_enabled' => '1',
+        'redis.session.lock_expire' => '60',
+        'redis.session.lock_wait_time' => '50000',
+        'redis.session.lock_retries' => '300',
+    ];
+
+    foreach ($redisSessionSettings as $setting => $value) {
+        if (ini_set($setting, $value) === false) {
+            error_log('Unable to configure Redis session setting: ' . $setting);
+            http_response_code(503);
+            exit('The system is temporarily unavailable. Please try again later.');
+        }
     }
 }
 

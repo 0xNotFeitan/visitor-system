@@ -2,10 +2,10 @@ FROM dunglas/frankenphp:1-php8.4-alpine
 
 WORKDIR /app
 
-# Install the MySQLi extension and trusted root certificates.
+# Install MySQLi, PhpRedis, and trusted root certificates.
 RUN apk add --no-cache ca-certificates \
     && update-ca-certificates \
-    && install-php-extensions mysqli
+    && install-php-extensions mysqli redis
 
 # Copy the Visitor Management System.
 COPY . /app

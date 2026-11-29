@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         throw new RuntimeException($conn->error);
                     }
                     $insert->close();
-                    $_SESSION['account_credentials'] = [
+                    $credentials = [
                         'username' => $username,
                         'password' => $temporaryPassword,
                         'role' => $role
@@ -416,6 +416,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
+// Display temporary credentials for this response only.
+$credentials = $_SESSION['account_credentials'] ?? null;
+unset($_SESSION['account_credentials']);
+
 $destinations = [];
 $destinationResult = $conn->query('SELECT id, name FROM destinations ORDER BY name');
 if ($destinationResult) {
@@ -517,7 +521,7 @@ body.admin-layout.account-management { display:block; min-height:100vh; padding:
 <?php foreach ($messages['success'] as $message): ?><div class="account-alert account-success" role="status"><?= accountEscape($message) ?></div><?php endforeach; ?>
 <?php foreach ($messages['error'] as $message): ?><div class="account-alert account-error" role="alert"><?= accountEscape($message) ?></div><?php endforeach; ?>
 
-<?php if (isset($_SESSION['account_credentials'])): $credentials = $_SESSION['account_credentials']; ?>
+<?php if (is_array($credentials) && isset($credentials['username'], $credentials['password'], $credentials['role'])): ?>
 <section class="account-card account-credentials" aria-labelledby="temporary-credentials-heading">
 <h2 id="temporary-credentials-heading">Temporary Login Credentials</h2>
 <p><strong>Username:</strong> <?= accountEscape($credentials['username']) ?></p>

@@ -1,0 +1,325 @@
+<?php
+require_once __DIR__ . '/admin_auth.php';
+
+if (($_SESSION['role'] ?? '') !== 'super_admin') {
+    http_response_code(403);
+    exit('Only the Super Admin can manage administrator accounts.');
+}
+
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+$messages = $_SESSION['account_messages'] ?? ['success' => [], 'error' => []];
+unset($_SESSION['account_messages']);
+
+function accountMessage(string $type, string $message): void {
+    global $messages;
+    $messages[$type][] = $message;
+}
+
+function accountDestinationIsValid(mysqli $conn, int $destinationId, string $role): bool {
+    if ($role === 'receptionist') {
+        return $destinationId === 0;
+    }
+    if ($role === 'director') {
+        return $destinationId === 1;
+    }
+    if ($role !== 'destination_admin' || $destinationId <= 1) {
+        return false;
+    }
+    $stmt = $conn->prepare('SELECT id FROM destinations WHERE id = ? LIMIT 1');
+    if (!$stmt) return false;
+    $stmt->bind_param('i', $destinationId);
+    $ok = $stmt->execute();
+    $stmt->store_result();
+    $valid = $ok && $stmt->num_rows === 1;
+    $stmt->close();
+    return $valid;
+}
+
+function generateTemporaryPassword(): string {
+    return bin2hex(random_bytes(12));
+}
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    $token = $_POST['csrf_token'] ?? '';
+    if (!is_string($token) || !hash_equals($_SESSION['csrf_token'], $token)) {
+        accountMessage('error', 'Your security token expired. Refresh and try again.');
+    } else {
+        $action = $_POST['action'] ?? '';
+
+        if ($action === 'create_admin') {
+            $username = trim((string)($_POST['username'] ?? ''));
+            $role = $_POST['role'] ?? '';
+            $destinationId = filter_var($_POST['destination_id'] ?? '0', FILTER_VALIDATE_INT);
+            $destinationId = $destinationId === false ? -1 : (int)$destinationId;
+
+            if (!preg_match('/^[a-zA-Z0-9_.-]{3,50}$/', $username)) {
+                accountMessage('error', 'Username must be 3–50 characters using letters, numbers, dots, underscores, or hyphens.');
+            } elseif (!in_array($role, ['director', 'receptionist', 'destination_admin'], true)) {
+                accountMessage('error', 'Choose a valid administrator role.');
+            } elseif (!accountDestinationIsValid($conn, $destinationId, $role)) {
+                accountMessage('error', 'The selected destination does not match the administrator role. Director accounts belong to Director’s Office; Receptionists have no destination; Destination Admins must be assigned to another destination.');
+            } else {
+                try {
+                    $temporaryPassword = generateTemporaryPassword();
+                    $passwordHash = password_hash($temporaryPassword, PASSWORD_DEFAULT);
+                    if (!is_string($passwordHash)) throw new RuntimeException('Password hashing failed.');
+                    $insert = $conn->prepare(
+                        'INSERT INTO users (username, password, role, destination_id, must_change_password)
+                         VALUES (?, ?, ?, ?, 1)'
+                    );
+                    if (!$insert) throw new RuntimeException($conn->error);
+                    $insertDestination = $role === 'receptionist' ? null : $destinationId;
+                    $insert->bind_param('sssi', $username, $passwordHash, $role, $insertDestination);
+                    if (!$insert->execute()) {
+                        $duplicate = $insert->errno === 1062;
+                        $insert->close();
+                        if ($duplicate) throw new DomainException('That username is already in use.');
+                        throw new RuntimeException($conn->error);
+                    }
+                    $insert->close();
+                    $_SESSION['account_credentials'] = [
+                        'username' => $username,
+                        'password' => $temporaryPassword,
+                        'role' => $role
+                    ];
+                    accountMessage('success', 'Administrator account created. Copy the temporary password below; the new administrator must change it at first sign-in.');
+                } catch (DomainException $e) {
+                    accountMessage('error', $e->getMessage());
+                } catch (Throwable $e) {
+                    error_log('Administrator creation failed: ' . $e->getMessage());
+                    accountMessage('error', 'Unable to create the administrator account. Check the username and try again.');
+                }
+            }
+        } elseif ($action === 'update_assignment') {
+            $userId = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
+            $role = $_POST['role'] ?? '';
+            $destinationId = filter_var($_POST['destination_id'] ?? '0', FILTER_VALIDATE_INT);
+            $destinationId = $destinationId === false ? -1 : (int)$destinationId;
+            if (!$userId || $userId < 1 || $userId === (int)$_SESSION['user_id']) {
+                accountMessage('error', 'You cannot change your own account assignment here.');
+            } elseif (!in_array($role, ['director', 'receptionist', 'destination_admin'], true) ||
+                !accountDestinationIsValid($conn, $destinationId, $role)) {
+                accountMessage('error', 'Choose a valid role and matching destination.');
+            } else {
+                $check = $conn->prepare('SELECT id, role FROM users WHERE id = ? LIMIT 1');
+                if (!$check) {
+                    accountMessage('error', 'Unable to verify that account.');
+                } else {
+                    $check->bind_param('i', $userId);
+                    $check->execute();
+                    $existing = $check->get_result()->fetch_assoc();
+                    $check->close();
+                    if (!$existing || $existing['role'] === 'super_admin') {
+                        accountMessage('error', 'That account cannot be reassigned here.');
+                    } else {
+                        $newDestination = $role === 'receptionist' ? null : $destinationId;
+                        $update = $conn->prepare(
+                            'UPDATE users
+                             SET role = ?, destination_id = ?, active_session_token = NULL
+                             WHERE id = ? AND role <> "super_admin"'
+                        );
+                        if (!$update) {
+                            accountMessage('error', 'Unable to prepare the account update.');
+                        } else {
+                            $update->bind_param('sii', $role, $newDestination, $userId);
+                            if ($update->execute() && $update->affected_rows >= 0) {
+                                accountMessage('success', 'Account assignment updated. The administrator must sign in again.');
+                            } else {
+                                accountMessage('error', 'Unable to update that account.');
+                            }
+                            $update->close();
+                        }
+                    }
+                }
+            }
+        } elseif ($action === 'reset_password') {
+            $userId = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
+            if (!$userId || $userId < 1 || $userId === (int)$_SESSION['user_id']) {
+                accountMessage('error', 'You cannot reset your own password from this page.');
+            } else {
+                try {
+                    $temporaryPassword = generateTemporaryPassword();
+                    $passwordHash = password_hash($temporaryPassword, PASSWORD_DEFAULT);
+                    if (!is_string($passwordHash)) throw new RuntimeException('Password hashing failed.');
+                    $update = $conn->prepare(
+                        'UPDATE users
+                         SET password = ?, must_change_password = 1, active_session_token = NULL
+                         WHERE id = ? AND role <> "super_admin"'
+                    );
+                    if (!$update) throw new RuntimeException($conn->error);
+                    $update->bind_param('si', $passwordHash, $userId);
+                    if (!$update->execute() || $update->affected_rows !== 1) {
+                        $update->close();
+                        throw new DomainException('Account not found or cannot be reset.');
+                    }
+                    $update->close();
+                    $usernameStmt = $conn->prepare('SELECT username, role FROM users WHERE id = ? LIMIT 1');
+                    if (!$usernameStmt) throw new RuntimeException($conn->error);
+                    $usernameStmt->bind_param('i', $userId);
+                    $usernameStmt->execute();
+                    $target = $usernameStmt->get_result()->fetch_assoc();
+                    $usernameStmt->close();
+                    $_SESSION['account_credentials'] = [
+                        'username' => $target['username'],
+                        'password' => $temporaryPassword,
+                        'role' => $target['role']
+                    ];
+                    accountMessage('success', 'Password reset. The administrator must change the temporary password at next sign-in.');
+                } catch (DomainException $e) {
+                    accountMessage('error', $e->getMessage());
+                } catch (Throwable $e) {
+                    error_log('Administrator password reset failed: ' . $e->getMessage());
+                    accountMessage('error', 'Unable to reset that password right now.');
+                }
+            }
+        } elseif ($action === 'dismiss_credentials') {
+            unset($_SESSION['account_credentials']);
+        } else {
+            accountMessage('error', 'Unknown account-management action.');
+        }
+    }
+
+    $_SESSION['account_messages'] = $messages;
+    header('Location: admin_management.php');
+    exit;
+}
+
+$destinations = [];
+$destinationResult = $conn->query('SELECT id, name FROM destinations ORDER BY name');
+if ($destinationResult) {
+    while ($row = $destinationResult->fetch_assoc()) $destinations[] = $row;
+}
+
+$accounts = [];
+$accountResult = $conn->query(
+    'SELECT u.id, u.username, u.role, u.destination_id, d.name AS destination_name
+     FROM users u
+     LEFT JOIN destinations d ON d.id = u.destination_id
+     ORDER BY u.role, u.username'
+);
+if ($accountResult) {
+    while ($row = $accountResult->fetch_assoc()) $accounts[] = $row;
+}
+
+function accountEscape($value): string {
+    return htmlspecialchars((string)$value, ENT_QUOTES, 'UTF-8');
+}
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Administrator Accounts</title>
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="admin-ui.css">
+<style>
+body.admin-layout.account-management { display:block; min-height:100vh; padding:24px; background:#f3f6fb; color:#172033; }
+.account-wrap { max-width:1200px; margin:0 auto; }
+.account-card { background:#fff; border:1px solid #d5deea; border-radius:12px; padding:20px; margin:18px 0; }
+.account-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; align-items:end; }
+.account-field label { display:block; margin:0 0 6px; color:#172033; font-weight:700; }
+.account-field input,.account-field select,.account-table select { width:100%; min-height:42px; padding:9px; border:1px solid #64748b; border-radius:6px; background:#fff; color:#172033; }
+.account-button { min-height:40px; padding:9px 14px; border:0; border-radius:6px; background:#174ea6; color:#fff; font-weight:700; cursor:pointer; }
+.account-button.danger { background:#a61b1b; }
+.account-table { width:100%; border-collapse:collapse; }
+.account-table th,.account-table td { border-bottom:1px solid #d5deea; padding:10px; text-align:left; vertical-align:top; }
+.account-table th { background:#e8eef7; color:#172033; }
+.account-note { color:#334155; line-height:1.55; }
+.account-alert { padding:11px 14px; margin:10px 0; border-radius:7px; background:#e8f1ff; color:#173b70; border:1px solid #9bbce9; }
+.account-error { background:#fff0f0; color:#8b1111; border-color:#e6a0a0; }
+.account-credentials { border:2px solid #176b3a; background:#f0fff5; }
+.account-credentials code { display:inline-block; padding:8px; background:#fff; color:#102a19; border:1px solid #789b83; }
+@media(max-width:760px){.account-table{display:block;overflow-x:auto;white-space:nowrap;}body.admin-layout.account-management{padding:12px;}}
+</style>
+</head>
+<body class="admin-layout account-management">
+<main class="account-wrap">
+<header>
+<h1>Administrator Accounts</h1>
+<p class="account-note">Create and manage Director, Receptionist, and Destination Admin accounts. Super Admin accounts are not changed here.</p>
+<p><a href="admin_dashboard.php">Back to Dashboard</a> · <a href="destinations.php">Manage Destinations</a></p>
+</header>
+
+<?php foreach ($messages['success'] as $message): ?><div class="account-alert" role="status"><?= accountEscape($message) ?></div><?php endforeach; ?>
+<?php foreach ($messages['error'] as $message): ?><div class="account-alert account-error" role="alert"><?= accountEscape($message) ?></div><?php endforeach; ?>
+
+<?php if (isset($_SESSION['account_credentials'])): $credentials = $_SESSION['account_credentials']; ?>
+<section class="account-card account-credentials" aria-labelledby="temporary-credentials-heading">
+<h2 id="temporary-credentials-heading">Temporary Login Credentials</h2>
+<p><strong>Username:</strong> <?= accountEscape($credentials['username']) ?></p>
+<p><strong>Role:</strong> <?= accountEscape(ucwords(str_replace('_',' ',$credentials['role']))) ?></p>
+<p><strong>Temporary password:</strong> <code><?= accountEscape($credentials['password']) ?></code></p>
+<p class="account-note">Copy this password and share it securely. It is shown only in this signed-in administrator session. The account holder must change it immediately after signing in.</p>
+<form method="post">
+<input type="hidden" name="csrf_token" value="<?= accountEscape($_SESSION['csrf_token']) ?>">
+<input type="hidden" name="action" value="dismiss_credentials">
+<button class="account-button" type="submit">I have copied the credentials — dismiss</button>
+</form>
+</section>
+<?php endif; ?>
+
+<section class="account-card">
+<h2>Create Administrator Account</h2>
+<form method="post">
+<input type="hidden" name="csrf_token" value="<?= accountEscape($_SESSION['csrf_token']) ?>">
+<input type="hidden" name="action" value="create_admin">
+<div class="account-grid">
+<div class="account-field"><label for="new_username">Username</label><input id="new_username" name="username" minlength="3" maxlength="50" pattern="[A-Za-z0-9_.-]+" autocomplete="off" required></div>
+<div class="account-field"><label for="new_role">Role</label><select id="new_role" name="role" required><option value="director">Director</option><option value="receptionist">Receptionist</option><option value="destination_admin">Destination Admin</option></select></div>
+<div class="account-field"><label for="new_destination">Destination (required for Director / Destination Admin)</label><select id="new_destination" name="destination_id"><option value="0">No destination / Receptionist</option><?php foreach ($destinations as $destination): ?><option value="<?= (int)$destination['id'] ?>"><?= accountEscape($destination['name']) ?></option><?php endforeach; ?></select></div>
+<div><button class="account-button" type="submit">Create Account</button></div>
+</div>
+<p class="account-note">Director accounts must be assigned to Director’s Office. Receptionists have system-wide scope and no destination. Destination Admin accounts must be assigned to a destination other than Director’s Office.</p>
+</form>
+</section>
+
+<section class="account-card">
+<h2>Existing Administrator Accounts</h2>
+<p class="account-note">Changing an account’s role or destination ends its current session. Accounts are not deleted here, so visitor history and audit references remain intact. Super Admin accounts are protected.</p>
+<div style="overflow-x:auto">
+<table class="account-table">
+<thead><tr><th>Username</th><th>Current Role</th><th>Current Destination</th><th>Change Role / Assignment</th><th>Password</th></tr></thead>
+<tbody>
+<?php foreach ($accounts as $account): ?>
+<tr>
+<td><?= accountEscape($account['username']) ?><?= (int)$account['id'] === (int)$_SESSION['user_id'] ? ' (you)' : '' ?></td>
+<td><?= accountEscape(ucwords(str_replace('_',' ',$account['role']))) ?></td>
+<td><?= accountEscape($account['destination_name'] ?? 'System-wide / none') ?></td>
+<td>
+<?php if ($account['role'] === 'super_admin' || (int)$account['id'] === (int)$_SESSION['user_id']): ?>
+<span class="account-note">Protected</span>
+<?php else: ?>
+<form method="post" class="account-grid">
+<input type="hidden" name="csrf_token" value="<?= accountEscape($_SESSION['csrf_token']) ?>">
+<input type="hidden" name="action" value="update_assignment">
+<input type="hidden" name="user_id" value="<?= (int)$account['id'] ?>">
+<div class="account-field"><label for="role_<?= (int)$account['id'] ?>">Role</label><select id="role_<?= (int)$account['id'] ?>" name="role"><option value="director" <?= $account['role']==='director'?'selected':'' ?>>Director</option><option value="receptionist" <?= $account['role']==='receptionist'?'selected':'' ?>>Receptionist</option><option value="destination_admin" <?= $account['role']==='destination_admin'?'selected':'' ?>>Destination Admin</option></select></div>
+<div class="account-field"><label for="destination_<?= (int)$account['id'] ?>">Destination</label><select id="destination_<?= (int)$account['id'] ?>" name="destination_id"><option value="0">None / Receptionist</option><?php foreach ($destinations as $destination): ?><option value="<?= (int)$destination['id'] ?>" <?= (int)$account['destination_id']===(int)$destination['id']?'selected':'' ?>><?= accountEscape($destination['name']) ?></option><?php endforeach; ?></select></div>
+<button class="account-button" type="submit">Save Assignment</button>
+</form>
+<?php endif; ?>
+</td>
+<td>
+<?php if ($account['role'] !== 'super_admin' && (int)$account['id'] !== (int)$_SESSION['user_id']): ?>
+<form method="post" onsubmit="return confirm('Reset this administrator’s password and end their current session?');">
+<input type="hidden" name="csrf_token" value="<?= accountEscape($_SESSION['csrf_token']) ?>">
+<input type="hidden" name="action" value="reset_password">
+<input type="hidden" name="user_id" value="<?= (int)$account['id'] ?>">
+<button class="account-button danger" type="submit">Reset Password</button>
+</form>
+<?php else: ?><span class="account-note">Protected</span><?php endif; ?>
+</td>
+</tr>
+<?php endforeach; ?>
+<?php if (!$accounts): ?><tr><td colspan="5">No administrator accounts found.</td></tr><?php endif; ?>
+</tbody>
+</table>
+</div>
+</section>
+</main>
+</body>
+</html>

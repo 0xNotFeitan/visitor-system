@@ -1030,7 +1030,8 @@ if (empty($_SESSION['csrf_token'])) {
     </p>
 
     <div class="availability-controls">
-        <label class="sr-only" for="availabilityStatus">Availability status</label>\n        <select id="availabilityStatus" aria-label="Availability status">
+        <label class="sr-only" for="availabilityStatus">Availability status</label>
+        <select id="availabilityStatus" aria-label="Availability status">
             <option value="available" <?= ($av['availability_status'] ?? 'available') === 'available' ? 'selected' : '' ?>>
                 Available
             </option>

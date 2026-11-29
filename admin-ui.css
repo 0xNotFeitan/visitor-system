@@ -3460,6 +3460,38 @@ body.admin-layout.destinations-page {
 }
 
 
+/* Dashboard text contrast for Director, Destination Admin and Super Admin views. */
+body.admin-layout.dashboard-page .admin-content,
+body.admin-layout.dashboard-page .admin-content label,
+body.admin-layout.dashboard-page .admin-content .summary-label,
+body.admin-layout.dashboard-page .admin-content .section-heading h2,
+body.admin-layout.dashboard-page .admin-content .record-count,
+body.admin-layout.dashboard-page .admin-content .filter-bar a,
+body.admin-layout.dashboard-page .admin-content .admin-filters label,
+body.admin-layout.dashboard-page .admin-content .availability-card,
+body.admin-layout.dashboard-page .admin-content .notification-item,
+body.admin-layout.dashboard-page .admin-content .pending-empty-state {
+  color: #263b57;
+}
+body.admin-layout.dashboard-page .admin-content .topbar-eyebrow,
+body.admin-layout.dashboard-page .admin-content .summary-card small,
+body.admin-layout.dashboard-page .admin-content .section-heading p,
+body.admin-layout.dashboard-page .admin-content .quick-actions-label,
+body.admin-layout.dashboard-page .admin-content .pending-heading p,
+body.admin-layout.dashboard-page .admin-content .pending-empty-state p,
+body.admin-layout.dashboard-page .admin-content .notification-item p,
+body.admin-layout.dashboard-page .admin-content .notification-item small,
+body.admin-layout.dashboard-page .admin-content .availability-card > p {
+  color: #46566d;
+}
+body.admin-layout.dashboard-page .admin-content .availability-controls input::placeholder {
+  color: #526176;
+  opacity: 1;
+}
+body.admin-layout.dashboard-page .admin-content .live-status-separator {
+  color: #64748b;
+}
+
 /* Dashboard accessibility: keep secondary labels readable on white surfaces. */
 body.admin-layout.dashboard-page .topbar-eyebrow,
 body.admin-layout.dashboard-page .summary-card small,

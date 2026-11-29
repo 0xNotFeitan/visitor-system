@@ -3458,3 +3458,37 @@ body.admin-layout.destinations-page {
     font-size: 20px;
   }
 }
+
+
+/* Dashboard accessibility: keep secondary labels readable on white surfaces. */
+body.admin-layout.dashboard-page .topbar-eyebrow,
+body.admin-layout.dashboard-page .summary-card small,
+body.admin-layout.dashboard-page .section-heading p,
+body.admin-layout.dashboard-page .quick-actions-label,
+body.admin-layout.dashboard-page .pending-heading p,
+body.admin-layout.dashboard-page .pending-empty-state p {
+  color: #526176;
+}
+body.admin-layout.dashboard-page .availability-controls input::placeholder {
+  color: #526176;
+  opacity: 1;
+}
+
+/* Destination management uses the same sidebar, topbar and content frame. */
+body.admin-layout.destinations-page {
+  padding: 0;
+}
+body.admin-layout.destinations-page .admin-content {
+  margin: 26px 30px 40px;
+  padding: 24px;
+}
+.destinations-page .destinations-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}

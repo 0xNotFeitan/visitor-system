@@ -1557,7 +1557,7 @@ if (!$stmt) {
                             <input type="hidden" name="action" value="reassign_card">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                             <input type="hidden" name="card_id" value="<?= $r['id'] ?>">
-                            <select name="new_dest_id" aria-label="New destination" style="padding:6px;border:1px solid #ddd;border-radius:6px;" aria-label="New Dest Id">
+                            <select name="new_dest_id" aria-label="New destination" style="padding:6px;border:1px solid #ddd;border-radius:6px;">
                               <?php foreach ($destinations as $d): ?>
                                 <option value="<?= $d['id'] ?>" <?= $d['id']==$dest['id'] ? 'selected' : '' ?>><?= htmlspecialchars($d['name']) ?></option>
                               <?php endforeach; ?>
@@ -1608,8 +1608,8 @@ if (!$stmt) {
                   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
 <input type="hidden" name="destination_id" value="<?= (int)$dest['id'] ?>">
                   <div class="form-row">
-                    <input name="start_number" aria-label="Starting keycard number" placeholder="000100" pattern="\d{1,6}" required style="padding:6px;border:1px solid #ddd;border-radius:6px;" title="1 to 6 digits" aria-label="000100">
-                    <input name="count" aria-label="Number of keycards" type="number" value="20" min="1" style="width:70px;padding:6px;border:1px solid #ddd;border-radius:6px;" aria-label="Count">
+                    <input name="start_number" aria-label="Starting keycard number" placeholder="000100" pattern="\d{1,6}" required style="padding:6px;border:1px solid #ddd;border-radius:6px;" title="1 to 6 digits">
+                    <input name="count" aria-label="Number of keycards" type="number" value="20" min="1" style="width:70px;padding:6px;border:1px solid #ddd;border-radius:6px;">
                     <button type="submit" class="small-btn success">Assign</button>
                   </div>
                 </form>

@@ -192,6 +192,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             // ---------------------------------------------------------
             // Create destination and its destination administrator.
             // ---------------------------------------------------------
+            case 'dismiss_credentials':
+                unset($_SESSION['reset_credentials']);
+                add_success('Temporary credentials panel dismissed.');
+                break;
+
             case 'create_dest':
                 $name = trim((string)($_POST['name'] ?? ''));
 
@@ -1364,7 +1369,7 @@ function get_keycard_counts($conn, $dest_id) {
 }
 ?>
 <!doctype html>
-<html>
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <title>Destinations — Management</title>
@@ -1372,7 +1377,7 @@ function get_keycard_counts($conn, $dest_id) {
   <link rel="stylesheet" href="admin-ui.css">
 </head>
 <body class="admin-layout destinations-page">
-    <div class="container">
+    <div class="container" role="main">
     <div class="top-actions">
       <div>
         <h2>Destinations Management</h2>
@@ -1395,7 +1400,6 @@ function get_keycard_counts($conn, $dest_id) {
 
 <?php if (isset($_SESSION['reset_credentials'])):
     $resetCredentials = $_SESSION['reset_credentials'];
-    unset($_SESSION['reset_credentials']);
 ?>
   <div class="card" style="margin-bottom:14px;border:1px solid #bfe6c7;">
     <h3 style="margin-top:0;color:#117a37;">Temporary Login Credentials</h3>
@@ -1411,7 +1415,7 @@ function get_keycard_counts($conn, $dest_id) {
       <input
         id="temporaryPassword"
         type="text"
-        value="<?= htmlspecialchars($resetCredentials['password'], ENT_QUOTES, 'UTF-8') ?>"
+        value="<?= htmlspecialchars($resetCredentials['password'], ENT_QUOTES, 'UTF-8') ? aria-label="TemporaryPassword">"
         readonly
         autocomplete="off"
         spellcheck="false"
@@ -1427,10 +1431,15 @@ function get_keycard_counts($conn, $dest_id) {
 
     <p class="muted">
       Copy and share securely. The administrator must change this password after signing in.
-      This panel disappears when you reload the page.
+      This panel remains available in this signed-in session until you dismiss it.
     </p>
 
     <span id="copyStatus" role="status" aria-live="polite"></span>
+    <form method="POST" style="margin-top:10px;">
+      <input type="hidden" name="action" value="dismiss_credentials">
+      <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+      <button type="submit" class="small-btn">Dismiss credentials</button>
+    </form>
   </div>
 <?php endif; ?>
 
@@ -1439,7 +1448,7 @@ function get_keycard_counts($conn, $dest_id) {
       <form method="POST" style="display:flex; gap:8px; align-items:center; margin-bottom:12px;">
         <input type="hidden" name="action" value="create_dest">
         <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
-        <input name="name" placeholder="Create A New Destination" style="flex:1;padding:8px;border-radius:6px;border:1px solid #ddd" required>
+        <input name="name" placeholder="Create A New Destination" style="flex:1;padding:8px;border-radius:6px;border:1px solid #ddd" required aria-label="Create A New Destination">
         <button type="submit" class="small-btn success">Create</button>
       </form>
 
@@ -1534,7 +1543,7 @@ if (!$stmt) {
                             <input type="hidden" name="action" value="edit_card">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                             <input type="hidden" name="card_id" value="<?= $r['id'] ?>">
-                            <input name="card_number" value="<?= htmlspecialchars(str_pad($r['card_number'],6,"0",STR_PAD_LEFT)) ?>" pattern="\d{1,6}" title="1 to 6 digits" style="width:90px;padding:6px;border:1px solid #ddd;border-radius:6px;">
+                            <input name="card_number" value="<?= htmlspecialchars(str_pad($r['card_number'],6,"0",STR_PAD_LEFT)) ? aria-label="Card Number">" pattern="\d{1,6}" title="1 to 6 digits" style="width:90px;padding:6px;border:1px solid #ddd;border-radius:6px;">
                             <button type="submit" class="small-btn">Save</button>
                           </form>
                         </td>
@@ -1545,7 +1554,7 @@ if (!$stmt) {
                             <input type="hidden" name="action" value="reassign_card">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                             <input type="hidden" name="card_id" value="<?= $r['id'] ?>">
-                            <select name="new_dest_id" style="padding:6px;border:1px solid #ddd;border-radius:6px;">
+                            <select name="new_dest_id" style="padding:6px;border:1px solid #ddd;border-radius:6px;" aria-label="New Dest Id">
                               <?php foreach ($destinations as $d): ?>
                                 <option value="<?= $d['id'] ?>" <?= $d['id']==$dest['id'] ? 'selected' : '' ?>><?= htmlspecialchars($d['name']) ?></option>
                               <?php endforeach; ?>
@@ -1580,7 +1589,7 @@ if (!$stmt) {
                   <input type="hidden" name="action" value="edit_dest">
                   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
 <input type="hidden" name="dest_id" value="<?= (int)$dest['id'] ?>">
-                  <input type="text" name="name" value="<?= htmlspecialchars($dest['name']) ?>" style="padding:6px;border:1px solid #ddd;border-radius:6px;">
+                  <input type="text" name="name" value="<?= htmlspecialchars($dest['name']) ? aria-label="Name">" style="padding:6px;border:1px solid #ddd;border-radius:6px;">
                   <button type="submit" class="small-btn">Save</button>
                 </form>
 
@@ -1596,8 +1605,8 @@ if (!$stmt) {
                   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
 <input type="hidden" name="destination_id" value="<?= (int)$dest['id'] ?>">
                   <div class="form-row">
-                    <input name="start_number" placeholder="000100" pattern="\d{1,6}" required style="padding:6px;border:1px solid #ddd;border-radius:6px;" title="1 to 6 digits">
-                    <input name="count" type="number" value="20" min="1" style="width:70px;padding:6px;border:1px solid #ddd;border-radius:6px;">
+                    <input name="start_number" placeholder="000100" pattern="\d{1,6}" required style="padding:6px;border:1px solid #ddd;border-radius:6px;" title="1 to 6 digits" aria-label="000100">
+                    <input name="count" type="number" value="20" min="1" style="width:70px;padding:6px;border:1px solid #ddd;border-radius:6px;" aria-label="Count">
                     <button type="submit" class="small-btn success">Assign</button>
                   </div>
                 </form>

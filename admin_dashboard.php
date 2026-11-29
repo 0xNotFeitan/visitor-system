@@ -1495,14 +1495,26 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             const responseText = await response.text();
+            const contentType = response.headers.get('content-type') || '';
 
             let data;
 
             try {
                 data = JSON.parse(responseText);
-            } catch {
+            } catch (parseError) {
+                // Keep the raw response in the browser console for diagnosis.
+                // Do not display server HTML or PHP paths in the page.
+                console.error('Availability endpoint returned a non-JSON response.', {
+                    httpStatus: response.status,
+                    contentType: contentType,
+                    responseBody: responseText.slice(0, 1200)
+                });
+
                 throw new Error(
-                    'The server returned an unexpected response.'
+                    'Availability request failed (HTTP ' + response.status +
+                    ', ' + (contentType || 'unknown response type') +
+                    '). Open the browser Console (F12) and check the ' +
+                    '“Availability endpoint returned a non-JSON response” entry.'
                 );
             }
 

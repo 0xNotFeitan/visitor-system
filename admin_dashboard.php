@@ -594,7 +594,11 @@ if (in_array($messagesRole, ['director', 'destination_admin'], true)) {
     }
 }
 
-if (empty($_SESSION['csrf_token'])) {\n    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));\n}\n\nunset($_SESSION['checkout_message']);
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
+unset($_SESSION['checkout_message']);
 
 ?>
 
@@ -874,6 +878,7 @@ if (empty($_SESSION['csrf_token'])) {\n    $_SESSION['csrf_token'] = bin2hex(ran
         </button>
         <a href="admin_notifications.php" class="notification-panel-link">View notification history</a>
         </div>
+        <p id="pushNotificationStatus" role="status" aria-live="polite"></p>
     </div>
 
     <?php if ($notificationError): ?>

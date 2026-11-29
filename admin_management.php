@@ -613,13 +613,13 @@ function confirmAdministratorDelete(form, username, destinationName) {
   const deleteDestination = !!form.querySelector('input[name="delete_destination"]:checked');
   let message = 'Delete administrator account "' + username + '"?';
   if (deleteDestination) {
-    message += '\\n\\nYou also selected deletion of destination "' + destinationName + '".';
-    message += '\\nIts unassigned keycards will also be removed. Visitor and notification history will not be deleted.';
+    message += '\n\nYou also selected deletion of destination "' + destinationName + '".';
+    message += '\nIts unassigned keycards will also be removed. Visitor and notification history will not be deleted.';
   } else if (destinationName) {
-    message += '\\n\\nThe destination "' + destinationName + '" will remain and can be assigned to another administrator.';
+    message += '\n\nThe destination "' + destinationName + '" will remain and can be assigned to another administrator.';
   }
-  message += '\\n\\nAccounts or destinations linked to visitor, notification, or other protected history cannot be deleted.';
-  return window.confirm(message + '\\n\\nThis action cannot be undone.');
+  message += '\n\nAccounts or destinations linked to visitor, notification, or other protected history cannot be deleted.';
+  return window.confirm(message + '\n\nThis action cannot be undone.');
 }
 </script>
 </body>

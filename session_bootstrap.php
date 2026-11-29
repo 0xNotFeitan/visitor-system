@@ -9,6 +9,12 @@ if (session_status() === PHP_SESSION_ACTIVE) {
     return;
 }
 
+// Session settings and cookies must be configured before any output is sent.
+if (headers_sent($outputFile, $outputLine)) {
+    error_log('Session bootstrap loaded after output began at ' . $outputFile . ':' . $outputLine . '.');
+    exit('The system is temporarily unavailable. Please try again later.');
+}
+
 // Apply secure session defaults before starting any session.
 ini_set('session.use_strict_mode', '1');
 ini_set('session.use_only_cookies', '1');

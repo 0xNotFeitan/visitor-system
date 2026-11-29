@@ -1569,7 +1569,6 @@ if (!$stmt) {
                   <input type="hidden" name="action" value="delete_dest">
                   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                   <input type="hidden" name="dest_id" value="<?= (int)$dest['id'] ?>">
-                  <p class="delete-destination-note">This removes the destination and its unassigned keycards. Visitor records, notifications, assigned administrators and assigned keycards are protected.</p>
                   <button type="submit" class="small-btn danger">Delete Destination</button>
                 </form>
                 <?php endif; ?>

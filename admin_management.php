@@ -471,6 +471,7 @@ body.admin-layout.account-management { display:block; min-height:100vh; padding:
 .account-table tbody tr:hover td { background:#f0f5fc; }
 .account-note { color:#526176; line-height:1.55; font-size:12px; }
 .account-alert { padding:12px 15px; margin:10px 0; border-radius:8px; background:#e8f1ff; color:#173b70; border:1px solid #9bbce9; font-size:13px; }
+.account-alert.account-success { background:#e8f7ee; color:#14532d; border-color:#9ccfb0; }
 .account-error { background:#fff0f0; color:#8b1111; border-color:#e6a0a0; }
 .account-credentials { border:2px solid #176b3a; background:#f0fff5; }
 .account-credentials code { display:inline-block; padding:8px; background:#fff; color:#102a19; border:1px solid #789b83; border-radius:6px; overflow-wrap:anywhere; }

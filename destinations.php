@@ -1415,7 +1415,7 @@ function get_keycard_counts($conn, $dest_id) {
       <input
         id="temporaryPassword"
         type="text"
-        value="<?= htmlspecialchars($resetCredentials['password'], ENT_QUOTES, 'UTF-8') ? aria-label="TemporaryPassword">"
+        value="<?= htmlspecialchars($resetCredentials['password'], ENT_QUOTES, 'UTF-8') ?>" aria-label="Temporary password"
         readonly
         autocomplete="off"
         spellcheck="false"
@@ -1543,7 +1543,7 @@ if (!$stmt) {
                             <input type="hidden" name="action" value="edit_card">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                             <input type="hidden" name="card_id" value="<?= $r['id'] ?>">
-                            <input name="card_number" value="<?= htmlspecialchars(str_pad($r['card_number'],6,"0",STR_PAD_LEFT)) ? aria-label="Card Number">" pattern="\d{1,6}" title="1 to 6 digits" style="width:90px;padding:6px;border:1px solid #ddd;border-radius:6px;">
+                            <input name="card_number" value="<?= htmlspecialchars(str_pad($r['card_number'],6,"0",STR_PAD_LEFT)) ?>" aria-label="Card number" pattern="\d{1,6}" title="1 to 6 digits" style="width:90px;padding:6px;border:1px solid #ddd;border-radius:6px;">
                             <button type="submit" class="small-btn">Save</button>
                           </form>
                         </td>
@@ -1554,7 +1554,7 @@ if (!$stmt) {
                             <input type="hidden" name="action" value="reassign_card">
                             <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                             <input type="hidden" name="card_id" value="<?= $r['id'] ?>">
-                            <select name="new_dest_id" style="padding:6px;border:1px solid #ddd;border-radius:6px;" aria-label="New Dest Id">
+                            <select name="new_dest_id" aria-label="New destination" style="padding:6px;border:1px solid #ddd;border-radius:6px;" aria-label="New Dest Id">
                               <?php foreach ($destinations as $d): ?>
                                 <option value="<?= $d['id'] ?>" <?= $d['id']==$dest['id'] ? 'selected' : '' ?>><?= htmlspecialchars($d['name']) ?></option>
                               <?php endforeach; ?>
@@ -1589,7 +1589,7 @@ if (!$stmt) {
                   <input type="hidden" name="action" value="edit_dest">
                   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
 <input type="hidden" name="dest_id" value="<?= (int)$dest['id'] ?>">
-                  <input type="text" name="name" value="<?= htmlspecialchars($dest['name']) ? aria-label="Name">" style="padding:6px;border:1px solid #ddd;border-radius:6px;">
+                  <input type="text" name="name" value="<?= htmlspecialchars($dest['name']) ?>" aria-label="Destination name" style="padding:6px;border:1px solid #ddd;border-radius:6px;">
                   <button type="submit" class="small-btn">Save</button>
                 </form>
 
@@ -1605,8 +1605,8 @@ if (!$stmt) {
                   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
 <input type="hidden" name="destination_id" value="<?= (int)$dest['id'] ?>">
                   <div class="form-row">
-                    <input name="start_number" placeholder="000100" pattern="\d{1,6}" required style="padding:6px;border:1px solid #ddd;border-radius:6px;" title="1 to 6 digits" aria-label="000100">
-                    <input name="count" type="number" value="20" min="1" style="width:70px;padding:6px;border:1px solid #ddd;border-radius:6px;" aria-label="Count">
+                    <input name="start_number" aria-label="Starting keycard number" placeholder="000100" pattern="\d{1,6}" required style="padding:6px;border:1px solid #ddd;border-radius:6px;" title="1 to 6 digits" aria-label="000100">
+                    <input name="count" aria-label="Number of keycards" type="number" value="20" min="1" style="width:70px;padding:6px;border:1px solid #ddd;border-radius:6px;" aria-label="Count">
                     <button type="submit" class="small-btn success">Assign</button>
                   </div>
                 </form>

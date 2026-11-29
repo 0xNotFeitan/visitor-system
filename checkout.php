@@ -1,4 +1,8 @@
 <?php
+// Keep runtime diagnostics out of redirect responses.
+ini_set('display_errors', '0');
+ini_set('log_errors', '1');
+
 // Verify authentication and active session token.
 require_once 'admin_auth.php';
 
@@ -279,11 +283,14 @@ if ($backupRow !== null) {
                 if ($fileSize === 0) {
                     fputcsv(
                         $handle,
-                        ['Fullname', 'Faculty/Org', 'Purpose', 'Time In', 'Time Out']
+                        ['Fullname', 'Faculty/Org', 'Purpose', 'Time In', 'Time Out'],
+                        ',',
+                        '"',
+                        '\\'
                     );
                 }
 
-                fputcsv($handle, $backupRow);
+                fputcsv($handle, $backupRow, ',', '"', '\\');
                 fflush($handle);
                 flock($handle, LOCK_UN);
             } else {

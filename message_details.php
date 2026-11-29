@@ -651,31 +651,31 @@ $statusLabel = $statusLabels[$queueStatus] ?? 'Pending';
         <nav class="admin-nav">
 
             <a href="admin_dashboard.php">
-                <span class="nav-icon">▦</span>
+                <span class="nav-icon" aria-hidden="true">▦</span>
                 <span class="nav-label">Dashboard</span>
             </a>
 
             <a href="messages.php" class="active">
-                <span class="nav-icon">✉</span>
+                <span class="nav-icon" aria-hidden="true">✉</span>
                 <span class="nav-label">Messages</span>
             </a>
 
             <?php if ($role === 'director'): ?>
 
                 <a href="destinations.php">
-                    <span class="nav-icon">⌂</span>
+                    <span class="nav-icon" aria-hidden="true">⌂</span>
                     <span class="nav-label">Manage Destinations</span>
                 </a>
 
             <?php endif; ?>
 
             <a href="backup_records.php">
-                <span class="nav-icon">⇩</span>
+                <span class="nav-icon" aria-hidden="true">⇩</span>
                 <span class="nav-label">Export Records</span>
             </a>
 
             <a href="logout.php" class="nav-logout">
-                <span class="nav-icon">↪</span>
+                <span class="nav-icon" aria-hidden="true">↪</span>
                 <span class="nav-label">Logout</span>
             </a>
 

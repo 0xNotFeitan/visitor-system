@@ -1,9 +1,8 @@
 
 <?php
-// Start the session if one has not already been started.
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+// Use the shared session bootstrap so local and Vercel Preview
+// requests read the same authenticated session and CSRF token.
+require_once __DIR__ . '/session_bootstrap.php';
 
 // Return consistent JSON responses.
 header('Content-Type: application/json; charset=utf-8');

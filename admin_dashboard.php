@@ -616,13 +616,13 @@ unset($_SESSION['checkout_message']);
 
     <nav class="admin-nav">
       <a href="admin_dashboard.php" class="active">
-        <span class="nav-icon">▦</span>
+        <span class="nav-icon" aria-hidden="true">▦</span>
         <span class="nav-label">Dashboard</span>
       </a>
 
 <?php if (in_array($role, ['director', 'destination_admin'], true)): ?>
     <a href="messages.php">
-        <span class="nav-icon">✉</span>
+        <span class="nav-icon" aria-hidden="true">✉</span>
         <span class="nav-label">Messages</span>
 
 <span
@@ -643,7 +643,7 @@ unset($_SESSION['checkout_message']);
     )
 ): ?>
     <a href="admin_notifications.php">
-<span class="nav-icon">🔔︎</span>
+<span class="nav-icon" aria-hidden="true">🔔︎</span>
         <span class="nav-label">Notifications</span>
 
 <span
@@ -662,7 +662,7 @@ unset($_SESSION['checkout_message']);
           $_SESSION['role'] === 'director'
       ): ?>
         <a href="destinations.php">
-          <span class="nav-icon">⌂</span>
+          <span class="nav-icon" aria-hidden="true">⌂</span>
           <span class="nav-label">Manage Destinations</span>
         </a>
       <?php endif; ?>
@@ -675,12 +675,12 @@ unset($_SESSION['checkout_message']);
         <?php endif; ?>
 
       <a href="backup_records.php">
-        <span class="nav-icon">⇩</span>
+        <span class="nav-icon" aria-hidden="true">⇩</span>
         <span class="nav-label">Export Records</span>
       </a>
 
       <a href="logout.php" class="nav-logout">
-        <span class="nav-icon">↪</span>
+        <span class="nav-icon" aria-hidden="true">↪</span>
         <span class="nav-label">Logout</span>
       </a>
     </nav>

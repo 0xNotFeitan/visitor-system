@@ -1,4 +1,3 @@
-
 <?php
 // Buffer bootstrap output so even early session/database failures remain JSON.
 ob_start();

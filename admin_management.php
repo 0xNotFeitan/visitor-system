@@ -513,7 +513,7 @@ body.admin-layout.account-management { display:block; min-height:100vh; padding:
 <div class="account-page-links"><a href="admin_dashboard.php">Dashboard</a><a href="destinations.php">Manage Destinations</a></div>
 </header>
 
-<?php foreach ($messages['success'] as $message): ?><div class="account-alert" role="status"><?= accountEscape($message) ?></div><?php endforeach; ?>
+<?php foreach ($messages['success'] as $message): ?><div class="account-alert account-success" role="status"><?= accountEscape($message) ?></div><?php endforeach; ?>
 <?php foreach ($messages['error'] as $message): ?><div class="account-alert account-error" role="alert"><?= accountEscape($message) ?></div><?php endforeach; ?>
 
 <?php if (isset($_SESSION['account_credentials'])): $credentials = $_SESSION['account_credentials']; ?>

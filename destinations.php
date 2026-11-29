@@ -1307,7 +1307,7 @@ function get_keycard_counts($conn, $dest_id) {
   <link rel="stylesheet" href="admin-ui.css">
 </head>
 <body class="admin-layout destinations-page">
-    <div class="container" role="main">
+    <main class="container destinations-main">
     <div class="top-actions">
       <div>
         <h2>Destinations Management</h2>
@@ -1315,9 +1315,9 @@ function get_keycard_counts($conn, $dest_id) {
       </div>
       <div class="toolbar">
         <?php if (($_SESSION['role'] ?? '') === 'super_admin'): ?>
-        <a href="admin_management.php" class="small-btn">Manage Administrator Accounts</a>
+        <a href="admin_management.php" class="small-btn">Administrator Accounts</a>
         <?php endif; ?>
-        <a href="admin_dashboard.php" class="small-btn">Back to Dashboard</a>
+        <a href="admin_dashboard.php" class="small-btn">Dashboard</a>
       </div>
     </div>
 
@@ -1526,12 +1526,18 @@ if (!$stmt) {
                   <button type="submit" class="small-btn">Save</button>
                 </form>
 
-                <form method="POST" onsubmit="return confirm('Delete destination?');" style="margin-bottom:6px;">
+                <?php if (($_SESSION['role'] ?? '') === 'super_admin' && (int)$dest['id'] !== 1): ?>
+                <form method="POST" class="destination-delete-form" onsubmit="return confirmDestinationDelete(this, <?= json_encode($dest['name'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>);" style="margin-bottom:8px;">
                   <input type="hidden" name="action" value="delete_dest">
-                  <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>" >
+                  <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                   <input type="hidden" name="dest_id" value="<?= (int)$dest['id'] ?>">
-                  <button type="submit" class="small-btn danger">Delete</button>
+                  <label class="delete-keycards-choice">
+                    <input type="checkbox" name="delete_keycards" value="1">
+                    Also delete this destination’s unassigned keycards
+                  </label>
+                  <button type="submit" class="small-btn danger">Delete Destination</button>
                 </form>
+                <?php endif; ?>
 
                 <form method="POST" style="margin-bottom:6px;">
                   <input type="hidden" name="action" value="assign_range">
@@ -1577,10 +1583,22 @@ if (!$stmt) {
       <div style="margin-top:12px;">
         <a href="admin_dashboard.php" class="back-link">&larr; Back to Dashboard</a>
       </div>
-    </div>
-  </div>
+    </main>
 
   <script>
+  function confirmDestinationDelete(form, destinationName) {
+    const alsoDeleteCards = form.querySelector('input[name="delete_keycards"]').checked;
+    const cardMessage = alsoDeleteCards
+      ? '\\n\\nYou also selected deletion of this destination’s unassigned keycards.'
+      : '\\n\\nIf keycards remain, deletion will be blocked unless you select the keycard option.';
+    return window.confirm(
+      'Delete destination "' + destinationName + '"?' + cardMessage +
+      '\\n\\nVisitor records and administrator accounts will NOT be deleted. ' +
+      'Assigned keycards or keycards linked to visitor history will block deletion. ' +
+      'This action cannot be undone.'
+    );
+  }
+
   setTimeout(function() {
     document.querySelectorAll('.messages .ok, .messages .err').forEach(function(el) {
       el.classList.add('fade-out');

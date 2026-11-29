@@ -432,31 +432,71 @@ function accountEscape($value): string {
 <link rel="stylesheet" href="style.css">
 <link rel="stylesheet" href="admin-ui.css">
 <style>
-body.admin-layout.account-management { display:block; min-height:100vh; padding:24px; background:#f3f6fb; color:#172033; }
-.account-wrap { max-width:1200px; margin:0 auto; }
-.account-card { background:#fff; border:1px solid #d5deea; border-radius:12px; padding:20px; margin:18px 0; }
+body.admin-layout.account-management { display:block; min-height:100vh; padding:0; background:var(--admin-page); color:var(--admin-text); }
+.account-wrap { max-width:none; margin:26px 30px 40px; padding:24px; border:1px solid var(--admin-border); border-radius:16px; background:#fff; box-shadow:var(--admin-shadow); }
+.account-page-heading { display:flex; justify-content:space-between; align-items:flex-start; gap:18px; flex-wrap:wrap; margin-bottom:20px; }
+.account-page-heading h1 { margin:0 0 7px; color:var(--admin-navy); font-size:25px; }
+.account-page-heading p { margin:0; }
+.account-page-links { display:flex; flex-wrap:wrap; gap:9px; }
+.account-page-links a { display:inline-flex; align-items:center; min-height:38px; padding:8px 13px; border:1px solid #c8d5e5; border-radius:8px; color:#173d69; text-decoration:none; font-size:12px; font-weight:650; }
+.account-page-links a:hover { background:#edf4ff; border-color:#1769e0; }
+.account-card { margin:18px 0; padding:21px; border:1px solid var(--admin-border); border-radius:13px; background:#fff; box-shadow:0 2px 10px rgba(16,45,82,.035); }
+.account-card h2 { margin:0 0 13px; color:var(--admin-navy); font-size:18px; }
 .account-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(190px,1fr)); gap:14px; align-items:end; }
-.account-field label { display:block; margin:0 0 6px; color:#172033; font-weight:700; }
-.account-field input,.account-field select,.account-table select { width:100%; min-height:42px; padding:9px; border:1px solid #64748b; border-radius:6px; background:#fff; color:#172033; }
-.account-button { min-height:40px; padding:9px 14px; border:0; border-radius:6px; background:#174ea6; color:#fff; font-weight:700; cursor:pointer; }
-.account-button.danger { background:#a61b1b; }
-.account-table { width:100%; border-collapse:collapse; }
-.account-table th,.account-table td { border-bottom:1px solid #d5deea; padding:10px; text-align:left; vertical-align:top; }
-.account-table th { background:#e8eef7; color:#172033; }
-.account-note { color:#334155; line-height:1.55; }
-.account-alert { padding:11px 14px; margin:10px 0; border-radius:7px; background:#e8f1ff; color:#173b70; border:1px solid #9bbce9; }
+.account-field label { display:block; margin:0 0 6px; color:#172b4d; font-size:12px; font-weight:700; }
+.account-field input,.account-field select,.account-table select { width:100%; min-height:42px; padding:9px; border:1px solid #8798ad; border-radius:7px; background:#fff; color:#172b4d; }
+.account-button { display:inline-flex; align-items:center; justify-content:center; min-height:39px; padding:9px 13px; border:1px solid #1769e0; border-radius:7px; background:#1769e0; color:#fff; font-size:12px; font-weight:700; cursor:pointer; }
+.account-button:hover { background:#1058c7; }
+.account-button.danger { border-color:#a61b1b; background:#a61b1b; color:#fff; }
+.account-button.danger:hover { background:#861515; }
+.account-table-wrap { width:100%; overflow-x:auto; }
+.account-table { width:100%; border-collapse:separate; border-spacing:0; font-size:12px; }
+.account-table th,.account-table td { padding:12px; border-bottom:1px solid #e1e8f2; text-align:left; vertical-align:top; }
+.account-table th { background:#102d52; color:#fff; font-weight:650; white-space:nowrap; }
+.account-table tbody tr:nth-child(even) td { background:#f8fafd; }
+.account-table tbody tr:hover td { background:#f0f5fc; }
+.account-note { color:#526176; line-height:1.55; font-size:12px; }
+.account-alert { padding:12px 15px; margin:10px 0; border-radius:8px; background:#e8f1ff; color:#173b70; border:1px solid #9bbce9; font-size:13px; }
 .account-error { background:#fff0f0; color:#8b1111; border-color:#e6a0a0; }
 .account-credentials { border:2px solid #176b3a; background:#f0fff5; }
-.account-credentials code { display:inline-block; padding:8px; background:#fff; color:#102a19; border:1px solid #789b83; }
-@media(max-width:760px){.account-table{display:block;overflow-x:auto;white-space:nowrap;}body.admin-layout.account-management{padding:12px;}}
+.account-credentials code { display:inline-block; padding:8px; background:#fff; color:#102a19; border:1px solid #789b83; border-radius:6px; overflow-wrap:anywhere; }
+.account-action-stack { display:flex; flex-direction:column; align-items:flex-start; gap:9px; min-width:190px; }
+.account-delete-form { width:100%; padding:10px; border:1px solid #efc4c4; border-radius:8px; background:#fff8f8; }
+.account-delete-form .account-button { width:100%; }
+.delete-destination-choice { display:flex; align-items:flex-start; gap:7px; margin:0 0 9px; color:#7f1d1d; font-size:11px; font-weight:650; line-height:1.45; }
+.delete-destination-choice input { width:16px; height:16px; margin:1px 0 0; flex:0 0 auto; }
+.protected-destination-note { max-width:190px; margin:0 0 8px; color:#7f1d1d; }
+.account-management input:focus-visible,.account-management select:focus-visible,.account-management button:focus-visible,.account-management a:focus-visible { outline:3px solid #1769e0; outline-offset:2px; }
+@media(max-width:760px) { .account-wrap { margin:14px; padding:15px; } .account-card { padding:15px; } .account-page-heading h1 { font-size:21px; } }
 </style>
 </head>
 <body class="admin-layout account-management">
+<aside class="admin-sidebar">
+  <a class="admin-brand" href="admin_dashboard.php">
+    <img src="ui_logo-removebg-preview.png" alt="Visitor Management logo">
+    <span>Visitor Management</span>
+  </a>
+  <nav class="admin-nav" aria-label="Administrator navigation">
+    <a href="admin_dashboard.php"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-label">Dashboard</span></a>
+    <a href="destinations.php"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Destinations</span></a>
+    <a href="admin_management.php" class="active" aria-current="page"><span class="nav-icon" aria-hidden="true">♙</span><span class="nav-label">Administrator Accounts</span></a>
+    <a href="backup_records.php"><span class="nav-icon" aria-hidden="true">⇩</span><span class="nav-label">Export Records</span></a>
+    <a href="logout.php" class="nav-logout"><span class="nav-icon" aria-hidden="true">↪</span><span class="nav-label">Logout</span></a>
+  </nav>
+</aside>
+<div class="admin-main">
+<header class="admin-topbar">
+  <div><span class="topbar-eyebrow">ADMINISTRATION</span><strong>Administrator Accounts</strong></div>
+  <div class="topbar-account">
+    <span class="account-avatar" aria-hidden="true"><?= accountEscape(strtoupper(substr((string)($_SESSION['username'] ?? 'A'), 0, 1))) ?></span>
+    <span><strong><?= accountEscape((string)($_SESSION['username'] ?? 'Administrator')) ?></strong><small>Super Admin</small></span>
+  </div>
+</header>
 <main class="account-wrap">
-<header>
-<h1>Administrator Accounts</h1>
-<p class="account-note">Create and manage Director, Receptionist, and Destination Admin accounts. Super Admin accounts are not changed here.</p>
-<p><a href="admin_dashboard.php">Back to Dashboard</a> · <a href="destinations.php">Manage Destinations</a></p>
+
+<header class="account-page-heading">
+<div><h1>Administrator Accounts</h1><p class="account-note">Create, assign, reset and safely remove Director, Receptionist and Destination Admin accounts.</p></div>
+<div class="account-page-links"><a href="admin_dashboard.php">Dashboard</a><a href="destinations.php">Manage Destinations</a></div>
 </header>
 
 <?php foreach ($messages['success'] as $message): ?><div class="account-alert" role="status"><?= accountEscape($message) ?></div><?php endforeach; ?>
@@ -495,9 +535,9 @@ body.admin-layout.account-management { display:block; min-height:100vh; padding:
 <section class="account-card">
 <h2>Existing Administrator Accounts</h2>
 <p class="account-note">Changing an account’s role or destination ends its current session. Accounts are not deleted here, so visitor history and audit references remain intact. Super Admin accounts are protected.</p>
-<div style="overflow-x:auto">
+<div class="account-table-wrap">
 <table class="account-table">
-<thead><tr><th>Username</th><th>Current Role</th><th>Current Destination</th><th>Change Role / Assignment</th><th>Password</th></tr></thead>
+<thead><tr><th>Username</th><th>Current Role</th><th>Current Destination</th><th>Change Role / Assignment</th><th>Account Actions</th></tr></thead>
 <tbody>
 <?php foreach ($accounts as $account): ?>
 <tr>
@@ -518,14 +558,30 @@ body.admin-layout.account-management { display:block; min-height:100vh; padding:
 </form>
 <?php endif; ?>
 </td>
-<td>
+<td class="account-actions-cell">
 <?php if ($account['role'] !== 'super_admin' && (int)$account['id'] !== (int)$_SESSION['user_id']): ?>
+<div class="account-action-stack">
 <form method="post" onsubmit="return confirm('Reset this administrator’s password and end their current session?');">
 <input type="hidden" name="csrf_token" value="<?= accountEscape($_SESSION['csrf_token']) ?>">
 <input type="hidden" name="action" value="reset_password">
 <input type="hidden" name="user_id" value="<?= (int)$account['id'] ?>">
-<button class="account-button danger" type="submit">Reset Password</button>
+<button class="account-button" type="submit">Reset Password</button>
 </form>
+<form method="post" class="account-delete-form" onsubmit="return confirmAdministratorDelete(this, <?= json_encode($account['username'], JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>, <?= json_encode($account['destination_name'] ?? '', JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP | JSON_HEX_QUOT) ?>);">
+<input type="hidden" name="csrf_token" value="<?= accountEscape($_SESSION['csrf_token']) ?>">
+<input type="hidden" name="action" value="delete_admin">
+<input type="hidden" name="user_id" value="<?= (int)$account['id'] ?>">
+<?php if (!empty($account['destination_id']) && (int)$account['destination_id'] > 1): ?>
+<label class="delete-destination-choice">
+<input type="checkbox" name="delete_destination" value="1">
+Also delete assigned destination
+</label>
+<?php elseif ((int)($account['destination_id'] ?? 0) === 1): ?>
+<p class="account-note protected-destination-note">Director’s Office is protected and will not be deleted.</p>
+<?php endif; ?>
+<button class="account-button danger" type="submit">Delete Account</button>
+</form>
+</div>
 <?php else: ?><span class="account-note">Protected</span><?php endif; ?>
 </td>
 </tr>
@@ -536,5 +592,21 @@ body.admin-layout.account-management { display:block; min-height:100vh; padding:
 </div>
 </section>
 </main>
+</div>
+</div>
+<script>
+function confirmAdministratorDelete(form, username, destinationName) {
+  const deleteDestination = !!form.querySelector('input[name="delete_destination"]:checked');
+  let message = 'Delete administrator account "' + username + '"?';
+  if (deleteDestination) {
+    message += '\\n\\nYou also selected deletion of destination "' + destinationName + '".';
+    message += '\\nIts unassigned keycards will also be removed. Visitor and notification history will not be deleted.';
+  } else if (destinationName) {
+    message += '\\n\\nThe destination "' + destinationName + '" will remain and can be assigned to another administrator.';
+  }
+  message += '\\n\\nAccounts or destinations linked to visitor, notification, or other protected history cannot be deleted.';
+  return window.confirm(message + '\\n\\nThis action cannot be undone.');
+}
+</script>
 </body>
 </html>

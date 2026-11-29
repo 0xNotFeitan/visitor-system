@@ -594,7 +594,7 @@ if (in_array($messagesRole, ['director', 'destination_admin'], true)) {
     }
 }
 
-unset($_SESSION['checkout_message']);
+if (empty($_SESSION['csrf_token'])) {\n    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));\n}\n\nunset($_SESSION['checkout_message']);
 
 ?>
 
@@ -858,21 +858,22 @@ unset($_SESSION['checkout_message']);
 <section class="dashboard-feature-grid">
     <section id="liveDashboardNotifications" class="notification-panel" aria-labelledby="dashboardNotificationsTitle">
     <div class="notification-panel-header">
-        <h3 id="dashboardNotificationsTitle">
+        <h2 id="dashboardNotificationsTitle">
             Notifications
             <?php if ($unreadNotificationCount > 0): ?>
                 (<?= $unreadNotificationCount > 99
                     ? '99+'
                     : $unreadNotificationCount ?> unread)
             <?php endif; ?>
-        </h3>
+        </h2>
 
-        <a
-            href="admin_notifications.php"
-            class="notification-panel-link"
-        >
-            View notification history
-        </a>
+        <div class="notification-panel-actions">
+        <button type="button" id="enablePushNotifications" class="notification-panel-link push-notification-button"
+            data-csrf="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+            Enable push notifications
+        </button>
+        <a href="admin_notifications.php" class="notification-panel-link">View notification history</a>
+        </div>
     </div>
 
     <?php if ($notificationError): ?>
@@ -887,13 +888,13 @@ unset($_SESSION['checkout_message']);
 
             <article class="notification-item <?= (int)$notification['is_read'] === 0 ? 'unread' : '' ?>">
 
-                <h4>
+                <h3>
                     <?= htmlspecialchars(
                         (string)($notification['title'] ?? ''),
                         ENT_QUOTES,
                         'UTF-8'
                     ) ?>
-                </h4>
+                </h3>
 
                 <p>
                     <?= htmlspecialchars(
@@ -1016,7 +1017,7 @@ if (empty($_SESSION['csrf_token'])) {
 }
 ?>
 <div class="availability-card" id="liveDashboardAvailability">
-        <h3>My Availability</h3>
+        <h2>My Availability</h2>
 
     <p>
         Controls whether visitors can check in to
@@ -1024,7 +1025,7 @@ if (empty($_SESSION['csrf_token'])) {
     </p>
 
     <div class="availability-controls">
-        <select id="availabilityStatus">
+        <label class="sr-only" for="availabilityStatus">Availability status</label>\n        <select id="availabilityStatus" aria-label="Availability status">
             <option value="available" <?= ($av['availability_status'] ?? 'available') === 'available' ? 'selected' : '' ?>>
                 Available
             </option>
@@ -1616,6 +1617,102 @@ const missingSection = sections.some(function (id) {
     window.setInterval(refreshDashboard, refreshInterval);
 });
 
+</script>
+<script>
+(function () {
+  function decodeBase64Url(value) {
+    const padding = '='.repeat((4 - value.length % 4) % 4);
+    const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = window.atob(base64);
+    const output = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i);
+    return output;
+  }
+
+  async function sendSubscription(action, subscription, csrfToken) {
+    const response = await fetch('push_subscriptions.php', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
+      },
+      body: JSON.stringify({
+        action: action,
+        endpoint: subscription ? subscription.endpoint : undefined,
+        subscription: subscription ? subscription.toJSON() : undefined
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'Could not update push notification settings.');
+    }
+    return result;
+  }
+
+  async function refreshPushButton(button) {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      button.disabled = true;
+      button.textContent = 'Push notifications unavailable';
+      return;
+    }
+    try {
+      const registration = await navigator.serviceWorker.register('/service-worker.js');
+      const subscription = await registration.pushManager.getSubscription();
+      button.textContent = subscription ? 'Disable push notifications' : 'Enable push notifications';
+      button.dataset.subscribed = subscription ? '1' : '0';
+    } catch (error) {
+      button.disabled = true;
+      button.textContent = 'Push setup unavailable';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const button = document.getElementById('enablePushNotifications');
+    if (button) refreshPushButton(button);
+  });
+
+  document.addEventListener('click', async function (event) {
+    const button = event.target.closest('#enablePushNotifications');
+    if (!button || button.disabled) return;
+    const status = document.getElementById('pushNotificationStatus');
+    const csrfToken = button.dataset.csrf || '';
+    button.disabled = true;
+
+    try {
+      const registration = await navigator.serviceWorker.register('/service-worker.js');
+      let subscription = await registration.pushManager.getSubscription();
+
+      if (subscription) {
+        await sendSubscription('unsubscribe', subscription, csrfToken);
+        await subscription.unsubscribe();
+        button.textContent = 'Enable push notifications';
+        button.dataset.subscribed = '0';
+        if (status) status.textContent = 'Push notifications disabled for this browser.';
+      } else {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') throw new Error('Allow notifications in your browser to receive visitor arrival alerts.');
+
+        const keyResponse = await fetch('push_public_key.php', { credentials: 'same-origin', cache: 'no-store' });
+        const keyData = await keyResponse.json();
+        if (!keyResponse.ok || !keyData.publicKey) throw new Error(keyData.error || 'Push notifications are not configured.');
+
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodeBase64Url(keyData.publicKey)
+        });
+        await sendSubscription('subscribe', subscription, csrfToken);
+        button.textContent = 'Disable push notifications';
+        button.dataset.subscribed = '1';
+        if (status) status.textContent = 'Push notifications enabled. You will be alerted after the receptionist checks in a visitor.';
+      }
+    } catch (error) {
+      if (status) status.textContent = error.message || 'Could not update push notifications.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
 </script>
 </body>
 </html>

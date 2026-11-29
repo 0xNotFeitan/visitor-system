@@ -28,7 +28,7 @@ jobs:
       - name: Install PHP dependencies
         run: composer install --no-interaction --prefer-dist --no-progress
 
-      - name: Lint every PHP file
+      - name: Check service worker JavaScript syntax\n        run: node --check service-worker.js\n\n      - name: Lint every PHP file
         run: |
           find . -type f -name '*.php' -not -path './vendor/*' -print0 |
             xargs -0 -n1 php -l

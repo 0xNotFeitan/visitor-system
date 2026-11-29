@@ -3259,7 +3259,7 @@ body.admin-layout.dashboard-page #availabilityResult {
 /* Destination management — match the shared admin shell and dashboard. */
 body.admin-layout.destinations-page {
   min-height: 100vh;
-  padding: 26px 30px 40px 278px;
+  padding: 26px 30px 40px;
   background: var(--admin-page);
   color: var(--admin-text);
 }

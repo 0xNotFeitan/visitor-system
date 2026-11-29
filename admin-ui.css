@@ -3491,6 +3491,9 @@ body.admin-layout.dashboard-page .admin-content .availability-controls input::pl
 body.admin-layout.dashboard-page .admin-content .live-status-separator {
   color: #64748b;
 }
+body.admin-layout.dashboard-page .admin-content .filter-bar a.active {
+  color: #fff;
+}
 
 /* Dashboard accessibility: keep secondary labels readable on white surfaces. */
 body.admin-layout.dashboard-page .topbar-eyebrow,

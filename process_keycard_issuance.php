@@ -342,7 +342,7 @@ if (
             }
 
             $pushRecipients = $pushStmt->get_result();
-            $webPush = new \\Minishlink\\WebPush\\WebPush([
+            $webPush = new \Minishlink\WebPush\WebPush([
                 'VAPID' => [
                     'subject' => $vapidSubject,
                     'publicKey' => $vapidPublicKey,
@@ -358,7 +358,7 @@ if (
             ], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
 
             while ($pushRow = $pushRecipients->fetch_assoc()) {
-                $subscription = \\Minishlink\\WebPush\\Subscription::create([
+                $subscription = \Minishlink\WebPush\Subscription::create([
                     'endpoint' => $pushRow['endpoint'],
                     'keys' => [
                         'p256dh' => $pushRow['p256dh'],

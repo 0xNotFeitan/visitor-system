@@ -35,7 +35,7 @@ if (in_array($role, ['super_admin', 'director'], true)) {
 }
 ?>
 <!DOCTYPE html>
-<html>
+<html lang="en">
 
 <head>
   <meta charset="UTF-8">

@@ -1,0 +1,34 @@
+name: Preview PHP validation
+
+on:
+  push:
+    branches:
+      - preview/redis-sessions
+  pull_request:
+    branches:
+      - preview/redis-sessions
+
+jobs:
+  php-validation:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out Preview branch
+        uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.4'
+          extensions: curl, mbstring, mysqli, redis
+          coverage: none
+
+      - name: Validate Composer configuration
+        run: composer validate --no-check-publish
+
+      - name: Install PHP dependencies
+        run: composer install --no-interaction --prefer-dist --no-progress
+
+      - name: Lint every PHP file
+        run: |
+          find . -type f -name '*.php' -not -path './vendor/*' -print0 |
+            xargs -0 -n1 php -l

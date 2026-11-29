@@ -1626,10 +1626,10 @@ if (!$stmt) {
   function confirmDestinationDelete(form, destinationName) {
     return window.confirm(
       'Delete destination "' + destinationName + '"?' +
-      '\\n\\nIts unassigned keycards will also be deleted.' +
-      '\\nVisitor records, notification history, administrators and assigned keycards will NOT be deleted.' +
-      '\\nIf protected records or assignments remain, deletion will be blocked.' +
-      '\\n\\nThis action cannot be undone.'
+      '\n\nIts unassigned keycards will also be deleted.' +
+      '\nVisitor records, notification history, administrators and assigned keycards will NOT be deleted.' +
+      '\nIf protected records or assignments remain, deletion will be blocked.' +
+      '\n\nThis action cannot be undone.'
     );
   }
   setTimeout(function() {

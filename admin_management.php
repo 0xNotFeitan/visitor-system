@@ -191,8 +191,205 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     accountMessage('error', 'Unable to reset that password right now.');
                 }
             }
-        } elseif ($action === 'dismiss_credentials') {
-            unset($_SESSION['account_credentials']);
+        } elseif ($action === 'delete_admin') {
+            $userId = filter_var($_POST['user_id'] ?? null, FILTER_VALIDATE_INT);
+            $deleteDestination = ($_POST['delete_destination'] ?? '') === '1';
+
+            if (!$userId || $userId < 1 || $userId === (int)$_SESSION['user_id']) {
+                accountMessage('error', 'You cannot delete your own account.');
+            } else {
+                try {
+                    if (!$conn->begin_transaction()) {
+                        throw new RuntimeException('Could not start account deletion transaction.');
+                    }
+
+                    $accountStmt = $conn->prepare(
+                        'SELECT id, username, role, destination_id
+                         FROM users WHERE id = ? LIMIT 1 FOR UPDATE'
+                    );
+                    if (!$accountStmt) throw new RuntimeException($conn->error);
+                    $accountStmt->bind_param('i', $userId);
+                    if (!$accountStmt->execute()) throw new RuntimeException($accountStmt->error);
+                    $targetAccount = $accountStmt->get_result()->fetch_assoc();
+                    $accountStmt->close();
+
+                    if (!$targetAccount || $targetAccount['role'] === 'super_admin') {
+                        throw new DomainException('This account is protected or no longer exists.');
+                    }
+
+                    $destinationId = $targetAccount['destination_id'] === null
+                        ? 0
+                        : (int)$targetAccount['destination_id'];
+
+                    if ($deleteDestination && $destinationId <= 1) {
+                        throw new DomainException('Only a non-Director destination assigned to this account can be deleted. Director’s Office is protected.');
+                    }
+
+                    // Preserve visitor attribution and notification history.
+                    $visitorHistory = $conn->prepare(
+                        'SELECT id FROM visitors
+                         WHERE admin_id = ? OR issued_by = ?
+                         LIMIT 1 FOR UPDATE'
+                    );
+                    if (!$visitorHistory) throw new RuntimeException($conn->error);
+                    $visitorHistory->bind_param('ii', $userId, $userId);
+                    if (!$visitorHistory->execute()) throw new RuntimeException($visitorHistory->error);
+                    $visitorHistory->store_result();
+                    $hasVisitorHistory = $visitorHistory->num_rows > 0;
+                    $visitorHistory->close();
+                    if ($hasVisitorHistory) {
+                        throw new DomainException('This administrator is linked to visitor records. Reassign or preserve those records before deleting the account.');
+                    }
+
+                    $notificationHistory = $conn->prepare(
+                        'SELECT id FROM notifications WHERE user_id = ? LIMIT 1 FOR UPDATE'
+                    );
+                    if (!$notificationHistory) throw new RuntimeException($conn->error);
+                    $notificationHistory->bind_param('i', $userId);
+                    if (!$notificationHistory->execute()) throw new RuntimeException($notificationHistory->error);
+                    $notificationHistory->store_result();
+                    $hasNotificationHistory = $notificationHistory->num_rows > 0;
+                    $notificationHistory->close();
+                    if ($hasNotificationHistory) {
+                        throw new DomainException('This administrator has notification history. The account cannot be deleted without losing those records.');
+                    }
+
+                    $destinationName = '';
+                    if ($deleteDestination) {
+                        $destinationStmt = $conn->prepare(
+                            'SELECT id, name FROM destinations WHERE id = ? LIMIT 1 FOR UPDATE'
+                        );
+                        if (!$destinationStmt) throw new RuntimeException($conn->error);
+                        $destinationStmt->bind_param('i', $destinationId);
+                        if (!$destinationStmt->execute()) throw new RuntimeException($destinationStmt->error);
+                        $destination = $destinationStmt->get_result()->fetch_assoc();
+                        $destinationStmt->close();
+                        if (!$destination) throw new DomainException('The assigned destination no longer exists.');
+                        $destinationName = (string)$destination['name'];
+
+                        $otherAdmins = $conn->prepare(
+                            'SELECT id FROM users
+                             WHERE destination_id = ? AND id <> ?
+                             LIMIT 1 FOR UPDATE'
+                        );
+                        if (!$otherAdmins) throw new RuntimeException($conn->error);
+                        $otherAdmins->bind_param('ii', $destinationId, $userId);
+                        if (!$otherAdmins->execute()) throw new RuntimeException($otherAdmins->error);
+                        $otherAdmins->store_result();
+                        $hasOtherAdmins = $otherAdmins->num_rows > 0;
+                        $otherAdmins->close();
+                        if ($hasOtherAdmins) {
+                            throw new DomainException('This destination has other assigned administrators. Reassign or delete those accounts first.');
+                        }
+
+                        $destinationVisitors = $conn->prepare(
+                            'SELECT id FROM visitors
+                             WHERE destination = ? OR destination = ?
+                             LIMIT 1 FOR UPDATE'
+                        );
+                        if (!$destinationVisitors) throw new RuntimeException($conn->error);
+                        $destinationIdText = (string)$destinationId;
+                        $destinationVisitors->bind_param('ss', $destinationIdText, $destinationName);
+                        if (!$destinationVisitors->execute()) throw new RuntimeException($destinationVisitors->error);
+                        $destinationVisitors->store_result();
+                        $hasDestinationVisitors = $destinationVisitors->num_rows > 0;
+                        $destinationVisitors->close();
+                        if ($hasDestinationVisitors) {
+                            throw new DomainException('This destination has visitor records. They must be preserved, so the destination cannot be deleted.');
+                        }
+
+                        $destinationNotifications = $conn->prepare(
+                            'SELECT id FROM notifications WHERE destination_id = ? LIMIT 1 FOR UPDATE'
+                        );
+                        if (!$destinationNotifications) throw new RuntimeException($conn->error);
+                        $destinationNotifications->bind_param('i', $destinationId);
+                        if (!$destinationNotifications->execute()) throw new RuntimeException($destinationNotifications->error);
+                        $destinationNotifications->store_result();
+                        $hasDestinationNotifications = $destinationNotifications->num_rows > 0;
+                        $destinationNotifications->close();
+                        if ($hasDestinationNotifications) {
+                            throw new DomainException('This destination has notification history. It cannot be deleted while those records exist.');
+                        }
+
+                        $assignedCards = $conn->prepare(
+                            'SELECT id FROM keycards
+                             WHERE destination_id = ? AND is_assigned = 1
+                             LIMIT 1 FOR UPDATE'
+                        );
+                        if (!$assignedCards) throw new RuntimeException($conn->error);
+                        $assignedCards->bind_param('i', $destinationId);
+                        if (!$assignedCards->execute()) throw new RuntimeException($assignedCards->error);
+                        $assignedCards->store_result();
+                        $hasAssignedCards = $assignedCards->num_rows > 0;
+                        $assignedCards->close();
+                        if ($hasAssignedCards) {
+                            throw new DomainException('This destination still has assigned keycards. Check them in or release them before deletion.');
+                        }
+
+                        $cardHistory = $conn->prepare(
+                            'SELECT v.id
+                             FROM visitors v
+                             INNER JOIN keycards k ON k.id = v.keycard_id
+                             WHERE k.destination_id = ?
+                             LIMIT 1 FOR UPDATE'
+                        );
+                        if (!$cardHistory) throw new RuntimeException($conn->error);
+                        $cardHistory->bind_param('i', $destinationId);
+                        if (!$cardHistory->execute()) throw new RuntimeException($cardHistory->error);
+                        $cardHistory->store_result();
+                        $hasCardHistory = $cardHistory->num_rows > 0;
+                        $cardHistory->close();
+                        if ($hasCardHistory) {
+                            throw new DomainException('Keycards from this destination are linked to visitor history and cannot be deleted.');
+                        }
+
+                        $deleteCards = $conn->prepare(
+                            'DELETE FROM keycards WHERE destination_id = ? AND is_assigned = 0'
+                        );
+                        if (!$deleteCards) throw new RuntimeException($conn->error);
+                        $deleteCards->bind_param('i', $destinationId);
+                        if (!$deleteCards->execute()) throw new RuntimeException($deleteCards->error);
+                        $deleteCards->close();
+                    }
+
+                    $deleteAccount = $conn->prepare(
+                        'DELETE FROM users WHERE id = ? AND role <> "super_admin"'
+                    );
+                    if (!$deleteAccount) throw new RuntimeException($conn->error);
+                    $deleteAccount->bind_param('i', $userId);
+                    if (!$deleteAccount->execute() || $deleteAccount->affected_rows !== 1) {
+                        throw new RuntimeException('The administrator account could not be deleted.');
+                    }
+                    $deleteAccount->close();
+
+                    if ($deleteDestination) {
+                        $deleteDestinationStmt = $conn->prepare(
+                            'DELETE FROM destinations WHERE id = ?'
+                        );
+                        if (!$deleteDestinationStmt) throw new RuntimeException($conn->error);
+                        $deleteDestinationStmt->bind_param('i', $destinationId);
+                        if (!$deleteDestinationStmt->execute() || $deleteDestinationStmt->affected_rows !== 1) {
+                            throw new RuntimeException('The destination could not be deleted.');
+                        }
+                        $deleteDestinationStmt->close();
+                    }
+
+                    if (!$conn->commit()) throw new RuntimeException('Could not commit account deletion.');
+                    accountMessage(
+                        'success',
+                        $deleteDestination
+                            ? 'Administrator account and destination "' . $destinationName . '" were deleted. Eligible unassigned keycards were removed.'
+                            : 'Administrator account "' . $targetAccount['username'] . '" was deleted.'
+                    );
+                } catch (DomainException $e) {
+                    $conn->rollback();
+                    accountMessage('error', $e->getMessage());
+                } catch (Throwable $e) {
+                    $conn->rollback();
+                    error_log('Administrator deletion failed: ' . $e->getMessage());
+                    accountMessage('error', 'Unable to delete the administrator account. No changes were saved.');
+                }
+            }
         } elseif ($action === 'dismiss_credentials') {
             unset($_SESSION['account_credentials']);
         } else {

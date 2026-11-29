@@ -1,5 +1,7 @@
 <?php
 // confirmation.php
+header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+header('Pragma: no-cache');
 include 'db.php';
 
 if (!isset($_GET['token'])) {
@@ -358,6 +360,16 @@ $issuedAt = $visitor['issued_at'];
         <a href="admin_login.php">Staff access</a>
     </span>
 </footer>
+
+<?php if (!$is_alternate && $checkinStatus === 'pending'): ?>
+<script>
+// Refresh pending registrations so receptionist approval appears automatically.
+// Cache is disabled above so each refresh retrieves the latest database status.
+window.setTimeout(function () {
+    window.location.reload();
+}, 10000);
+</script>
+<?php endif; ?>
 
 </body>
 </html>

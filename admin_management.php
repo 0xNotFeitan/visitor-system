@@ -549,7 +549,7 @@ body.admin-layout.account-management { display:block; min-height:100vh; padding:
 
 <section class="account-card">
 <h2>Existing Administrator Accounts</h2>
-<p class="account-note">Changing an account’s role or destination ends its current session. Accounts are not deleted here, so visitor history and audit references remain intact. Super Admin accounts are protected.</p>
+<p class="account-note">Changing an account’s role or destination ends its current session. Super Admin accounts are protected.</p>
 <div class="account-table-wrap">
 <table class="account-table">
 <thead><tr><th>Username</th><th>Current Role</th><th>Current Destination</th><th>Change Role / Assignment</th><th>Account Actions</th></tr></thead>
@@ -622,6 +622,16 @@ function confirmAdministratorDelete(form, username, destinationName) {
   message += '\n\nAccounts or destinations linked to visitor, notification, or other protected history cannot be deleted.';
   return window.confirm(message + '\n\nThis action cannot be undone.');
 }
+// Success notices are temporary and are shown only for this redirect response.
+document.querySelectorAll('.account-alert.account-success').forEach(function (notice) {
+  window.setTimeout(function () {
+    notice.style.transition = 'opacity 300ms ease';
+    notice.style.opacity = '0';
+    window.setTimeout(function () {
+      notice.remove();
+    }, 300);
+  }, 4000);
+});
 </script>
 </body>
 </html>

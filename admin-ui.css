@@ -3492,3 +3492,136 @@ body.admin-layout.destinations-page .admin-content {
   background: transparent;
   box-shadow: none;
 }
+
+
+/* Brand lockup: keep the administration subtitle on its own line. */
+body.admin-layout .admin-brand strong,
+body.admin-layout .admin-brand small {
+  display: block;
+}
+body.admin-layout .admin-brand small {
+  margin-top: 3px;
+  color: #dbe8f8;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Higher-contrast dashboard supporting text and notification controls. */
+body.admin-layout.dashboard-page .summary-card small,
+body.admin-layout.dashboard-page .section-heading p,
+body.admin-layout.dashboard-page .notification-item p,
+body.admin-layout.dashboard-page .notification-item small,
+body.admin-layout.dashboard-page .availability-card p,
+body.admin-layout.dashboard-page .pending-empty-state p,
+body.admin-layout.dashboard-page .record-count,
+body.admin-layout.dashboard-page .admin-filters label {
+  color: #46566d;
+}
+body.admin-layout.dashboard-page .notification-panel-header h2 {
+  margin: 0;
+  color: #172b4d;
+  font-size: 17px;
+}
+.notification-panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+body.admin-layout.dashboard-page .push-notification-button {
+  border: 1px solid #0b4b91;
+  background: #fff;
+  color: #0b4b91;
+  cursor: pointer;
+  font: inherit;
+}
+body.admin-layout.dashboard-page .push-notification-button:hover {
+  background: #edf4ff;
+}
+body.admin-layout.dashboard-page .push-notification-button:disabled {
+  opacity: .7;
+  cursor: not-allowed;
+}
+#pushNotificationStatus {
+  min-height: 18px;
+  margin: 8px 0 0;
+  color: #334155;
+  font-size: 12px;
+}
+
+/* Messages: explicit dark text and accessible links/statuses on light surfaces. */
+body.admin-layout.messages-page .messages-heading,
+body.admin-layout.messages-page .messages-summary,
+body.admin-layout.messages-page .messages-table,
+body.admin-layout.messages-page .messages-empty {
+  color: #263b57;
+}
+body.admin-layout.messages-page .messages-heading p,
+body.admin-layout.messages-page .messages-summary span,
+body.admin-layout.messages-page .messages-empty p {
+  color: #46566d;
+}
+body.admin-layout.messages-page .messages-filters a,
+body.admin-layout.messages-page .message-open-link,
+body.admin-layout.messages-page .messages-pagination a {
+  color: #0b4b91;
+}
+body.admin-layout.messages-page .messages-filters a.active,
+body.admin-layout.messages-page .messages-pagination a.active {
+  background: #0b4b91;
+  border-color: #0b4b91;
+  color: #fff;
+}
+body.admin-layout.messages-page .messages-table th {
+  background: #102d52;
+  color: #fff;
+}
+body.admin-layout.messages-page .message-status {
+  color: #334155;
+}
+body.admin-layout.messages-page .message-status.unread {
+  background: #ffedd5;
+  color: #7c2d12;
+}
+
+/* Message details: improve muted text and link contrast. */
+body.admin-layout.message-details-page .message-details-content,
+body.admin-layout.message-details-page .message-details-content p,
+body.admin-layout.message-details-page .message-details-content small {
+  color: #334155;
+}
+body.admin-layout.message-details-page .message-back-link,
+body.admin-layout.message-details-page .message-details-content a {
+  color: #0b4b91;
+}
+
+/* Notification history: readable links, badges and muted helper text. */
+body.admin-layout.admin-notifications .notifications-page,
+body.admin-layout.admin-notifications .notification-table td {
+  color: #263b57;
+}
+body.admin-layout.admin-notifications .back-link,
+body.admin-layout.admin-notifications .page-link {
+  color: #0b4b91;
+  border-color: #0b4b91;
+}
+body.admin-layout.admin-notifications .back-link:hover,
+body.admin-layout.admin-notifications .page-link:hover,
+body.admin-layout.admin-notifications .page-link.active {
+  background: #0b4b91;
+  color: #fff;
+}
+body.admin-layout.admin-notifications .read-status.unread {
+  background: #dbeafe;
+  color: #123e7c;
+}
+body.admin-layout.admin-notifications .pagination .disabled {
+  color: #526176;
+}
+body.admin-layout.admin-notifications .notifications-page > p,
+body.admin-layout.admin-notifications .pagination-info,
+body.admin-layout.admin-notifications .notice {
+  color: #46566d;
+}

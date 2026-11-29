@@ -318,7 +318,7 @@ if (
     if (
         $vapidPublicKey !== '' &&
         $vapidPrivateKey !== '' &&
-        preg_match('/\\A(?:mailto:[^\\s]+|https:\\/\\/[^\\s]+)\\z/i', $vapidSubject) &&
+        preg_match('/\A(?:mailto:[^\s]+|https:\/\/[^\s]+)\z/i', $vapidSubject) &&
         is_file($autoloadPath)
     ) {
         try {

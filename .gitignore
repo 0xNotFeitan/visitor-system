@@ -1,4 +1,4 @@
-# Local environment and credentials
+# Composer dependencies\n/vendor/\n\n# Local environment and credentials
 .env
 .env.*
 !.env.example

@@ -318,7 +318,7 @@ if (
     if (
         $vapidPublicKey !== '' &&
         $vapidPrivateKey !== '' &&
-        filter_var($vapidSubject, FILTER_VALIDATE_URL) &&
+        preg_match('/\\A(?:mailto:[^\\s]+|https:\\/\\/[^\\s]+)\\z/i', $vapidSubject) &&
         is_file($autoloadPath)
     ) {
         try {

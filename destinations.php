@@ -592,6 +592,20 @@ try {
                         throw new DomainException('This destination has visitor records. They must be preserved, so the destination cannot be deleted.');
                     }
 
+                    // Notifications are retained as historical records too.
+                    $notificationCheck = $conn->prepare(
+                        'SELECT id FROM notifications WHERE destination_id = ? LIMIT 1 FOR UPDATE'
+                    );
+                    if (!$notificationCheck) throw new RuntimeException($conn->error);
+                    $notificationCheck->bind_param('i', $dest_id);
+                    if (!$notificationCheck->execute()) throw new RuntimeException($notificationCheck->error);
+                    $notificationCheck->store_result();
+                    $hasNotifications = $notificationCheck->num_rows > 0;
+                    $notificationCheck->close();
+                    if ($hasNotifications) {
+                        throw new DomainException('This destination is referenced by notification history. Preserve those records before deleting it.');
+                    }
+
                     $cardCheck = $conn->prepare(
                         'SELECT id, is_assigned FROM keycards WHERE destination_id = ? FOR UPDATE'
                     );
@@ -1618,11 +1632,11 @@ if (!$stmt) {
   function confirmDestinationDelete(form, destinationName) {
     const alsoDeleteCards = form.querySelector('input[name="delete_keycards"]').checked;
     const cardMessage = alsoDeleteCards
-      ? '\\n\\nYou also selected deletion of this destination’s unassigned keycards.'
-      : '\\n\\nIf keycards remain, deletion will be blocked unless you select the keycard option.';
+      ? '\n\nYou also selected deletion of this destination’s unassigned keycards.'
+      : '\n\nIf keycards remain, deletion will be blocked unless you select the keycard option.';
     return window.confirm(
       'Delete destination "' + destinationName + '"?' + cardMessage +
-      '\\n\\nVisitor records and administrator accounts will NOT be deleted. ' +
+      '\n\nVisitor records and administrator accounts will NOT be deleted. ' +
       'Assigned keycards or keycards linked to visitor history will block deletion. ' +
       'This action cannot be undone.'
     );

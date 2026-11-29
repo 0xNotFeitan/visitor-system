@@ -66,11 +66,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $temporaryPassword = generateTemporaryPassword();
                     $passwordHash = password_hash($temporaryPassword, PASSWORD_DEFAULT);
                     if (!is_string($passwordHash)) throw new RuntimeException('Password hashing failed.');
-                    $insert = $conn->prepare(
-                        'INSERT INTO users (username, password, role, destination_id, must_change_password)
-                         VALUES (?, ?, ?, ?, 1)'
-                    );
-                    if (!$insert) throw new RuntimeException($conn->error);
                     if ($role === 'receptionist') {
                         $insert = $conn->prepare(
                             "INSERT INTO users (username, password, role, destination_id, must_change_password)

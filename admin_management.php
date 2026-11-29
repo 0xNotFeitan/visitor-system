@@ -88,7 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         throw new RuntimeException($conn->error);
                     }
                     $insert->close();
-                    $credentials = [
+                    $_SESSION['account_credentials'] = [
                         'username' => $username,
                         'password' => $temporaryPassword,
                         'role' => $role

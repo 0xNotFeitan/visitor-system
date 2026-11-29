@@ -247,7 +247,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 }
 
 try {
-    $temporary_password = bin2hex(random_bytes(6));
+    $temporary_password = bin2hex(random_bytes(12));
     $password_hash = password_hash($temporary_password, PASSWORD_DEFAULT);
 } catch (Throwable $e) {
     error_log('Create destination password generation or hashing failed: ' . $e->getMessage());

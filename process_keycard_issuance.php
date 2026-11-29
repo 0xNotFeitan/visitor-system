@@ -1,4 +1,3 @@
-
 <?php
 // Verify authentication and active session token.
 require_once 'admin_auth.php';

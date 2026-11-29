@@ -225,6 +225,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         throw new DomainException('Only a non-Director destination assigned to this account can be deleted. Director’s Office is protected.');
                     }
 
+                    // Preserve availability audit history as well.
+                    $availabilityHistory = $conn->prepare(
+                        'SELECT id FROM admin_availability_log WHERE user_id = ? LIMIT 1 FOR UPDATE'
+                    );
+                    if (!$availabilityHistory) throw new RuntimeException($conn->error);
+                    $availabilityHistory->bind_param('i', $userId);
+                    if (!$availabilityHistory->execute()) throw new RuntimeException($availabilityHistory->error);
+                    $availabilityHistory->store_result();
+                    $hasAvailabilityHistory = $availabilityHistory->num_rows > 0;
+                    $availabilityHistory->close();
+                    if ($hasAvailabilityHistory) {
+                        throw new DomainException('This administrator has availability audit history. Preserve that history before deleting the account.');
+                    }
+
                     // Preserve visitor attribution and notification history.
                     $visitorHistory = $conn->prepare(
                         'SELECT id FROM visitors
@@ -586,7 +600,7 @@ Also delete assigned destination
 </td>
 </tr>
 <?php endforeach; ?>
-<?php if (!$accounts): ?><tr><td colspan="5">No administrator accounts found.</td></tr><?php endif; ?>
+<?php if (!$accounts): ?><tr><td colspan="6">No administrator accounts found.</td></tr><?php endif; ?>
 </tbody>
 </table>
 </div>

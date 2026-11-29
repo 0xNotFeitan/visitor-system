@@ -8,7 +8,7 @@ WORKDIR /app
 
 RUN apk add --no-cache ca-certificates \
     && update-ca-certificates \
-    && install-php-extensions mysqli redis
+    && install-php-extensions mysqli redis curl mbstring
 
 COPY --from=php_dependencies /app/vendor /app/vendor
 COPY . /app

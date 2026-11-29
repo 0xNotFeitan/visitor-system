@@ -308,6 +308,89 @@ if (
 
     $transactionStarted = false;
 
+    // Send browser push alerts only after the check-in transaction commits.
+    // Push delivery is best-effort and must never undo a completed check-in.
+    $vapidPublicKey = getenv('VAPID_PUBLIC_KEY') ?: '';
+    $vapidPrivateKey = getenv('VAPID_PRIVATE_KEY') ?: '';
+    $vapidSubject = getenv('VAPID_SUBJECT') ?: '';
+    $autoloadPath = __DIR__ . '/vendor/autoload.php';
+
+    if (
+        $vapidPublicKey !== '' &&
+        $vapidPrivateKey !== '' &&
+        filter_var($vapidSubject, FILTER_VALIDATE_URL) &&
+        is_file($autoloadPath)
+    ) {
+        try {
+            require_once $autoloadPath;
+
+            $pushStmt = $conn->prepare(
+                "SELECT DISTINCT ps.endpoint_hash, ps.endpoint, ps.p256dh, ps.auth
+                 FROM push_subscriptions ps
+                 INNER JOIN notifications n ON n.user_id = ps.user_id
+                 WHERE n.visitor_id = ?
+                   AND n.type = 'visitor_checked_in'"
+            );
+
+            if (!$pushStmt) {
+                throw new RuntimeException('Could not prepare push recipient lookup.');
+            }
+
+            $pushStmt->bind_param('i', $visitorId);
+            if (!$pushStmt->execute()) {
+                throw new RuntimeException('Could not load push recipients.');
+            }
+
+            $pushRecipients = $pushStmt->get_result();
+            $webPush = new \\Minishlink\\WebPush\\WebPush([
+                'VAPID' => [
+                    'subject' => $vapidSubject,
+                    'publicKey' => $vapidPublicKey,
+                    'privateKey' => $vapidPrivateKey
+                ]
+            ]);
+
+            $pushPayload = json_encode([
+                'title' => 'Visitor Checked In',
+                'body' => $notificationMessage,
+                'tag' => 'visitor-checkin-' . $visitorId,
+                'url' => '/admin_dashboard.php'
+            ], JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+
+            while ($pushRow = $pushRecipients->fetch_assoc()) {
+                $subscription = \\Minishlink\\WebPush\\Subscription::create([
+                    'endpoint' => $pushRow['endpoint'],
+                    'keys' => [
+                        'p256dh' => $pushRow['p256dh'],
+                        'auth' => $pushRow['auth']
+                    ],
+                    'contentEncoding' => 'aes128gcm'
+                ]);
+                $webPush->queueNotification($subscription, $pushPayload);
+            }
+            $pushStmt->close();
+
+            foreach ($webPush->flush() as $pushReport) {
+                if ($pushReport->isSubscriptionExpired()) {
+                    $expiredEndpoint = $pushReport->getEndpoint();
+                    $expiredHash = hash('sha256', $expiredEndpoint);
+                    $cleanup = $conn->prepare(
+                        'DELETE FROM push_subscriptions WHERE endpoint_hash = ?'
+                    );
+                    if ($cleanup) {
+                        $cleanup->bind_param('s', $expiredHash);
+                        $cleanup->execute();
+                        $cleanup->close();
+                    }
+                } elseif (!$pushReport->isSuccess()) {
+                    error_log('A visitor check-in push notification could not be delivered.');
+                }
+            }
+        } catch (Throwable $pushError) {
+            error_log('Visitor check-in push notification failed: ' . $pushError->getMessage());
+        }
+    }
+
     // Display success on the receptionist dashboard.
     $_SESSION['checkout_message'] = [
         'type' => 'success',

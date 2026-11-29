@@ -1361,6 +1361,27 @@ if (empty($_SESSION['csrf_token'])) {
 
 
 <script>
+document.addEventListener('submit', function (event) {
+    const form = event.target;
+
+    if (
+        !form.matches ||
+        !form.matches('form[action="checkout.php"]')
+    ) {
+        return;
+    }
+
+    const button = form.querySelector('.checkout-btn');
+
+    if (!button || button.disabled) {
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'CHECKING OUT...';
+    button.setAttribute('aria-busy', 'true');
+});
+
 document.addEventListener('DOMContentLoaded', function () {
     const notification = document.getElementById('checkoutNotification');
 

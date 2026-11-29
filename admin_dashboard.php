@@ -894,7 +894,7 @@ if (empty($_SESSION['csrf_token'])) {\n    $_SESSION['csrf_token'] = bin2hex(ran
                         ENT_QUOTES,
                         'UTF-8'
                     ) ?>
-                </h3>
+                </h2>
 
                 <p>
                     <?= htmlspecialchars(

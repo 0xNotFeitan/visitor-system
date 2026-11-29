@@ -534,7 +534,7 @@ try {
             // ---------------------------------------------------------
             case 'delete_dest':
                 $dest_id = filter_var($_POST['dest_id'] ?? null, FILTER_VALIDATE_INT);
-                $deleteKeycards = ($_POST['delete_keycards'] ?? '') === '1';
+                $deleteKeycards = true;
 
                 // Destination deletion is a Super Admin-only operation.
                 if (($_SESSION['role'] ?? '') !== 'super_admin') {
@@ -621,9 +621,6 @@ try {
                     }
                     $cardCheck->close();
 
-                    if ($hasCards && !$deleteKeycards) {
-                        throw new DomainException('This destination still has keycards. Confirm “also delete its unassigned keycards” to proceed.');
-                    }
                     if ($hasAssignedCards) {
                         throw new DomainException('One or more keycards are currently assigned. Check them in or release them before deleting this destination.');
                     }
@@ -1572,10 +1569,7 @@ if (!$stmt) {
                   <input type="hidden" name="action" value="delete_dest">
                   <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
                   <input type="hidden" name="dest_id" value="<?= (int)$dest['id'] ?>">
-                  <label class="delete-keycards-choice">
-                    <input type="checkbox" name="delete_keycards" value="1">
-                    Also delete this destination’s unassigned keycards
-                  </label>
+                  <p class="delete-destination-note">This removes the destination and its unassigned keycards. Visitor records, notifications, assigned administrators and assigned keycards are protected.</p>
                   <button type="submit" class="small-btn danger">Delete Destination</button>
                 </form>
                 <?php endif; ?>
@@ -1630,18 +1624,14 @@ if (!$stmt) {
 
   <script>
   function confirmDestinationDelete(form, destinationName) {
-    const alsoDeleteCards = form.querySelector('input[name="delete_keycards"]').checked;
-    const cardMessage = alsoDeleteCards
-      ? '\n\nYou also selected deletion of this destination’s unassigned keycards.'
-      : '\n\nIf keycards remain, deletion will be blocked unless you select the keycard option.';
     return window.confirm(
-      'Delete destination "' + destinationName + '"?' + cardMessage +
-      '\n\nVisitor records and administrator accounts will NOT be deleted. ' +
-      'Assigned keycards or keycards linked to visitor history will block deletion. ' +
-      'This action cannot be undone.'
+      'Delete destination "' + destinationName + '"?' +
+      '\\n\\nIts unassigned keycards will also be deleted.' +
+      '\\nVisitor records, notification history, administrators and assigned keycards will NOT be deleted.' +
+      '\\nIf protected records or assignments remain, deletion will be blocked.' +
+      '\\n\\nThis action cannot be undone.'
     );
   }
-
   setTimeout(function() {
     document.querySelectorAll('.messages .ok, .messages .err').forEach(function(el) {
       el.classList.add('fade-out');

@@ -573,7 +573,7 @@ try {
                     $hasAdmins = $adminCheck->num_rows > 0;
                     $adminCheck->close();
                     if ($hasAdmins) {
-                        throw new DomainException('This destination still has assigned administrators. Reassign them in Administrator Accounts before deleting it.');
+                        throw new DomainException('This destination still has assigned administrators. Reassign them or delete the accounts in Administrator Accounts. When deleting the final administrator, you can also choose to delete this destination.');
                     }
 
                     // Never delete or rewrite visitor records.

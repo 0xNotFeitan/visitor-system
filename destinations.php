@@ -1384,6 +1384,9 @@ function get_keycard_counts($conn, $dest_id) {
 <div class="muted">Manage destinations and their keycard pools (super admin and director)</div>
       </div>
       <div class="toolbar">
+        <?php if (($_SESSION['role'] ?? '') === 'super_admin'): ?>
+        <a href="admin_management.php" class="small-btn">Manage Administrator Accounts</a>
+        <?php endif; ?>
         <a href="admin_dashboard.php" class="small-btn">Back to Dashboard</a>
       </div>
     </div>

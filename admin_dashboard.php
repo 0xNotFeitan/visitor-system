@@ -1577,6 +1577,11 @@ const missingSection = sections.some(function (id) {
                 }
             });
 
+            const pushButton = document.getElementById('enablePushNotifications');
+            if (pushButton && window.refreshVisitorPushButton) {
+                window.refreshVisitorPushButton(pushButton);
+            }
+
             // Refresh sidebar unread counters.
             updateBadge('messageUnreadBadge', updatedDocument);
             updateBadge('notificationUnreadBadge', updatedDocument);
@@ -1671,6 +1676,8 @@ const missingSection = sections.some(function (id) {
       button.textContent = 'Push setup unavailable';
     }
   }
+
+  window.refreshVisitorPushButton = refreshPushButton;
 
   document.addEventListener('DOMContentLoaded', function () {
     const button = document.getElementById('enablePushNotifications');

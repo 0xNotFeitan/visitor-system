@@ -194,7 +194,7 @@ $issuedAt = $visitor['issued_at'];
 
         <div class="confirmation-card-top">
             <div class="check-circle" aria-hidden="true">
-                <svg class="check-svg" viewBox="0 0 24 24" fill="none"
+                <svg class="check-svg" viewBox="0 0 24 24" fill="none" aria-hidden="true" focusable="false"
                      xmlns="http://www.w3.org/2000/svg">
                     <path d="M20 6L9 17l-5-5"
                           stroke="currentColor"

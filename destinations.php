@@ -1307,6 +1307,33 @@ function get_keycard_counts($conn, $dest_id) {
   <link rel="stylesheet" href="admin-ui.css">
 </head>
 <body class="admin-layout destinations-page">
+  <aside class="admin-sidebar">
+    <div class="admin-brand">
+      <img src="ui_logo-removebg-preview.png" alt="Visitor Management logo">
+      <span>Visitor Management</span>
+    </div>
+    <nav class="admin-nav" aria-label="Administrator navigation">
+      <a href="admin_dashboard.php"><span class="nav-icon" aria-hidden="true">▦</span><span class="nav-label">Dashboard</span></a>
+      <a href="destinations.php" class="active" aria-current="page"><span class="nav-icon" aria-hidden="true">⌂</span><span class="nav-label">Manage Destinations</span></a>
+      <?php if (($_SESSION['role'] ?? '') === 'super_admin'): ?>
+      <a href="admin_management.php"><span class="nav-icon" aria-hidden="true">♙</span><span class="nav-label">Administrator Accounts</span></a>
+      <?php endif; ?>
+      <a href="backup_records.php"><span class="nav-icon" aria-hidden="true">⇩</span><span class="nav-label">Export Records</span></a>
+      <a href="logout.php" class="nav-logout"><span class="nav-icon" aria-hidden="true">↪</span><span class="nav-label">Logout</span></a>
+    </nav>
+  </aside>
+  <div class="admin-main">
+    <header class="admin-topbar">
+      <div>
+        <span class="topbar-eyebrow">ADMINISTRATION</span>
+        <strong>Visitor Management System</strong>
+      </div>
+      <div class="topbar-account">
+        <span class="account-avatar" aria-hidden="true"><?= htmlspecialchars(strtoupper(substr((string)($_SESSION['username'] ?? 'A'), 0, 1)), ENT_QUOTES, 'UTF-8') ?></span>
+        <span><strong><?= htmlspecialchars((string)($_SESSION['username'] ?? 'Administrator'), ENT_QUOTES, 'UTF-8') ?></strong><small><?= htmlspecialchars(ucwords(str_replace('_', ' ', (string)($_SESSION['role'] ?? 'administrator'))), ENT_QUOTES, 'UTF-8') ?></small></span>
+      </div>
+    </header>
+    <div class="admin-content">
     <main class="container destinations-main">
     <div class="top-actions">
       <div>
@@ -1584,6 +1611,8 @@ if (!$stmt) {
         <a href="admin_dashboard.php" class="back-link">&larr; Back to Dashboard</a>
       </div>
     </main>
+    </div>
+  </div>
 
   <script>
   function confirmDestinationDelete(form, destinationName) {

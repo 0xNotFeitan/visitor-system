@@ -1182,8 +1182,14 @@ body.admin-layout .checkout-btn {
     transition: background .18s ease, transform .18s ease;
 }
 
-body.admin-layout .checkout-btn:hover {
+body.admin-layout .checkout-btn:hover:not(:disabled) {
     transform: translateY(-1px);
+}
+
+body.admin-layout .checkout-btn:disabled {
+    opacity: .65;
+    cursor: wait;
+    transform: none;
 }
 
 /* ---------- MOBILE REFINEMENTS ---------- */

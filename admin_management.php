@@ -71,8 +71,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                          VALUES (?, ?, ?, ?, 1)'
                     );
                     if (!$insert) throw new RuntimeException($conn->error);
-                    $insertDestination = $role === 'receptionist' ? null : $destinationId;
-                    $insert->bind_param('sssi', $username, $passwordHash, $role, $insertDestination);
+                    if ($role === 'receptionist') {
+                        $insert = $conn->prepare(
+                            "INSERT INTO users (username, password, role, destination_id, must_change_password)
+                             VALUES (?, ?, 'receptionist', NULL, 1)"
+                        );
+                        if (!$insert) throw new RuntimeException($conn->error);
+                        $insert->bind_param('ss', $username, $passwordHash);
+                    } else {
+                        $insert = $conn->prepare(
+                            'INSERT INTO users (username, password, role, destination_id, must_change_password)
+                             VALUES (?, ?, ?, ?, 1)'
+                        );
+                        if (!$insert) throw new RuntimeException($conn->error);
+                        $insert->bind_param('sssi', $username, $passwordHash, $role, $destinationId);
+                    }
                     if (!$insert->execute()) {
                         $duplicate = $insert->errno === 1062;
                         $insert->close();
@@ -115,16 +128,24 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     if (!$existing || $existing['role'] === 'super_admin') {
                         accountMessage('error', 'That account cannot be reassigned here.');
                     } else {
-                        $newDestination = $role === 'receptionist' ? null : $destinationId;
-                        $update = $conn->prepare(
-                            'UPDATE users
-                             SET role = ?, destination_id = ?, active_session_token = NULL
-                             WHERE id = ? AND role <> "super_admin"'
-                        );
+                        if ($role === 'receptionist') {
+                            $update = $conn->prepare(
+                                "UPDATE users
+                                 SET role = 'receptionist', destination_id = NULL, active_session_token = NULL
+                                 WHERE id = ? AND role <> 'super_admin'"
+                            );
+                            if ($update) $update->bind_param('i', $userId);
+                        } else {
+                            $update = $conn->prepare(
+                                'UPDATE users
+                                 SET role = ?, destination_id = ?, active_session_token = NULL
+                                 WHERE id = ? AND role <> "super_admin"'
+                            );
+                            if ($update) $update->bind_param('sii', $role, $destinationId, $userId);
+                        }
                         if (!$update) {
                             accountMessage('error', 'Unable to prepare the account update.');
                         } else {
-                            $update->bind_param('sii', $role, $newDestination, $userId);
                             if ($update->execute() && $update->affected_rows >= 0) {
                                 accountMessage('success', 'Account assignment updated. The administrator must sign in again.');
                             } else {
@@ -175,6 +196,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     accountMessage('error', 'Unable to reset that password right now.');
                 }
             }
+        } elseif ($action === 'dismiss_credentials') {
+            unset($_SESSION['account_credentials']);
         } elseif ($action === 'dismiss_credentials') {
             unset($_SESSION['account_credentials']);
         } else {

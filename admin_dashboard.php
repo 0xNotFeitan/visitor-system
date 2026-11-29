@@ -599,7 +599,7 @@ unset($_SESSION['checkout_message']);
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <title>Admin Dashboard</title>
   <link rel="stylesheet" href="style.css">
@@ -666,6 +666,13 @@ unset($_SESSION['checkout_message']);
           <span class="nav-label">Manage Destinations</span>
         </a>
       <?php endif; ?>
+
+        <?php if ($role === 'super_admin'): ?>
+        <a href="admin_management.php">
+          <span class="nav-icon" aria-hidden="true">♙</span>
+          <span class="nav-label">Administrator Accounts</span>
+        </a>
+        <?php endif; ?>
 
       <a href="backup_records.php">
         <span class="nav-icon">⇩</span>
@@ -767,6 +774,7 @@ unset($_SESSION['checkout_message']);
                 Manage Destinations
             </a>
 
+            <a href="admin_management.php">Administrator Accounts</a>
             <a href="backup_records.php">
                 Export Records
             </a>

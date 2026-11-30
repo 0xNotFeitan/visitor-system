@@ -7,6 +7,7 @@ header('Pragma: no-cache');
 
 // Load the database connection.
 require_once 'db.php';
+require_once 'audit_logger.php';
 
 // Confirm that the user has an authenticated session.
 if (
@@ -109,3 +110,6 @@ if (
     header('Location: change_password.php');
     exit;
 }
+
+// Keep the persistent session history current for active authenticated use.
+touchAdminSession($conn);

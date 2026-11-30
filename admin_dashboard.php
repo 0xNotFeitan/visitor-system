@@ -441,6 +441,7 @@ if (
             WHERE user_id = ?
               AND destination_id = ?
               AND is_read = 0
+              AND type <> 'new_visitor'
         ";
 
         $unreadCountStmt = $conn->prepare($unreadCountSql);
@@ -479,8 +480,9 @@ if (
             LEFT JOIN users u ON u.id = n.user_id
             WHERE n.user_id = ?
               AND n.destination_id = ?
+              AND n.type <> 'new_visitor'
             ORDER BY n.created_at DESC, n.id DESC
-            LIMIT 2
+            LIMIT 1
         ";
 
         $notificationStmt = $conn->prepare($notificationSql);

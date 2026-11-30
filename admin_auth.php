@@ -1,4 +1,3 @@
-
 <?php
 // Start the session if one has not already been started.
 if (session_status() === PHP_SESSION_NONE) {

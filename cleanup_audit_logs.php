@@ -16,6 +16,17 @@ try {
         throw new RuntimeException('Could not start audit retention cleanup.');
     }
 
+    // Expire idle sessions even if the audit page has not been visited.
+    $expired = $conn->query(
+        "UPDATE admin_sessions
+         SET end_reason = 'expired', logout_at = last_seen_at
+         WHERE end_reason = 'active'
+           AND last_seen_at < DATE_SUB(NOW(), INTERVAL 30 MINUTE)"
+    );
+    if (!$expired) {
+        throw new RuntimeException('Could not expire stale administrator sessions: ' . $conn->error);
+    }
+
     $audit = $conn->query(
         'DELETE FROM audit_logs
          WHERE created_at < DATE_SUB(NOW(), INTERVAL 3 MONTH)

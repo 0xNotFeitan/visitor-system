@@ -2,6 +2,7 @@
 
 require_once __DIR__ . '/session_bootstrap.php';
 require_once 'db.php';
+require_once 'audit_logger.php';
 
 /**
  * Safely retrieve a string from POST.

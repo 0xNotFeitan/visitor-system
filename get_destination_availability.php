@@ -1,4 +1,3 @@
-
 <?php
 
 // Start the visitor session if one has not already been started.

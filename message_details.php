@@ -514,6 +514,35 @@ $actionStmt->close();
         }
     }
 
+    // Record the administrator's message action in the same transaction.
+    if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+        $actionStates = [
+            'schedule' => ['pending', 'scheduled'],
+            'resolve' => [$message['queue_status'] ?? 'pending', 'resolved'],
+            'reopen' => ['resolved', 'pending'],
+            'save_notes' => ['admin_notes', 'admin_notes']
+        ];
+        $states = $actionStates[$messageAction] ?? ['unknown', 'updated'];
+        $oldValue = $messageAction === 'save_notes'
+            ? ['admin_notes' => $message['admin_notes'] ?? null]
+            : ['queue_status' => $states[0]];
+        $newValue = $messageAction === 'save_notes'
+            ? ['admin_notes' => $notesToSave]
+            : ['queue_status' => $states[1]];
+
+        if (!writeAuditLog(
+            $conn,
+            'visitor_message_' . $messageAction,
+            'Administrator performed the ' . $messageAction . ' action on visitor message ' . (int)$messageId . '.',
+            'visitor_message',
+            (int)$messageId,
+            $oldValue,
+            $newValue
+        )) {
+            throw new Exception('Could not record message action in audit log.');
+        }
+    }
+
     // Record the first time this message is opened.
     // COALESCE preserves the original timestamp if it was
     // already read.

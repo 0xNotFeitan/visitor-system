@@ -3,6 +3,7 @@ require_once __DIR__ . '/session_bootstrap.php';
 
 // Load the database connection.
 require_once 'db.php';
+require_once 'audit_logger.php';
 
 // Get the current authenticated user's details.
 $userId = (int) ($_SESSION['user_id'] ?? 0);
@@ -33,6 +34,18 @@ if (
     } else {
         error_log('Could not prepare active session token logout update.');
     }
+}
+
+// Record the logout before destroying the authenticated PHP session.
+if ($userId > 0) {
+    writeAuditLog(
+        $conn,
+        'admin_logout',
+        'Administrator signed out.',
+        'admin_session',
+        (int)($_SESSION['admin_session_id'] ?? 0)
+    );
+    closeAdminSession($conn, 'logout');
 }
 
 // Close the database connection.

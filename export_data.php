@@ -335,6 +335,30 @@ if ($result === false) {
     http_response_code(500);
     exit('Unable to retrieve visitor records.');
 }
+
+// Record export activity without storing exported visitor details.
+$exportCount = (int)$result->num_rows;
+$exportDestination = isset($destinationId) && (int)$destinationId > 0
+    ? (int)$destinationId
+    : null;
+if (!writeAuditLog(
+    $conn,
+    'visitor_records_exported',
+    'Exported ' . $exportCount . ' visitor record(s) in ' . strtoupper($format) . ' format.',
+    'visitor_export',
+    null,
+    null,
+    [
+        'start_date' => $startDate,
+        'end_date' => $endDate,
+        'format' => $format,
+        'destination_id' => $exportDestination,
+        'record_count' => $exportCount
+    ]
+)) {
+    error_log('Visitor export completed but audit record could not be saved.');
+}
+
 // --------------------------------------------------
 // 6. Protect CSV values from spreadsheet formulas
 // --------------------------------------------------

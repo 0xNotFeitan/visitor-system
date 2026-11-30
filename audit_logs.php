@@ -62,10 +62,23 @@ if ($view === 'sessions') {
     $stmt->bind_param('ssssii', $searchLike, $searchLike, $searchLike, $searchLike, $perPage, $offset);
 } else {
     $countStmt = $conn->prepare(
-        'SELECT COUNT(*) AS total
-         FROM audit_logs
-         WHERE actor_username LIKE ? OR actor_role LIKE ? OR action LIKE ?
-            OR description LIKE ? OR ip_address LIKE ?'
+        "SELECT COUNT(*) AS total
+         FROM (
+             SELECT actor_username AS username, actor_role AS role, action,
+                    description, ip_address
+             FROM audit_logs
+             UNION ALL
+             SELECT COALESCE(u.username, 'Deleted administrator') AS username,
+                    COALESCE(u.role, 'unknown') AS role,
+                    'availability_changed' AS action,
+                    CONCAT('Availability changed from ', a.old_status, ' to ',
+                           a.new_status, '. ', COALESCE(a.status_message, '')) AS description,
+                    a.ip_address
+             FROM admin_availability_log a
+             LEFT JOIN users u ON u.id = a.user_id
+         ) activity
+         WHERE username LIKE ? OR role LIKE ? OR action LIKE ?
+            OR description LIKE ? OR ip_address LIKE ?"
     );
     if (!$countStmt) {
         http_response_code(500);
@@ -77,14 +90,28 @@ if ($view === 'sessions') {
     $countStmt->close();
 
     $stmt = $conn->prepare(
-        'SELECT id, actor_username AS username, actor_role AS role, action,
-                entity_type, entity_id, description, outcome, ip_address,
-                user_agent, created_at
-         FROM audit_logs
-         WHERE actor_username LIKE ? OR actor_role LIKE ? OR action LIKE ?
+        "SELECT id, username, role, action, entity_type, entity_id,
+                description, outcome, ip_address, user_agent, created_at
+         FROM (
+             SELECT id, actor_username AS username, actor_role AS role, action,
+                    entity_type, entity_id, description, outcome, ip_address,
+                    user_agent, created_at
+             FROM audit_logs
+             UNION ALL
+             SELECT a.id, COALESCE(u.username, 'Deleted administrator') AS username,
+                    COALESCE(u.role, 'unknown') AS role,
+                    'availability_changed' AS action,
+                    'administrator' AS entity_type, a.user_id AS entity_id,
+                    CONCAT('Availability changed from ', a.old_status, ' to ',
+                           a.new_status, '. ', COALESCE(a.status_message, '')) AS description,
+                    'success' AS outcome, a.ip_address, a.user_agent, a.created_at
+             FROM admin_availability_log a
+             LEFT JOIN users u ON u.id = a.user_id
+         ) activity
+         WHERE username LIKE ? OR role LIKE ? OR action LIKE ?
             OR description LIKE ? OR ip_address LIKE ?
          ORDER BY created_at DESC
-         LIMIT ? OFFSET ?'
+         LIMIT ? OFFSET ?"
     );
     if (!$stmt) {
         http_response_code(500);

@@ -178,6 +178,21 @@ function recordLoginFailure(
 
     $stmt->close();
 
+    if ($success) {
+        // Record failed sign-in activity without storing the submitted password
+        // or the username itself in the audit trail.
+        writeAuditLog(
+            $conn,
+            'admin_login_failed',
+            'A sign-in attempt was rejected by credential verification.',
+            'security',
+            null,
+            null,
+            null,
+            'failure'
+        );
+    }
+
     return $success;
 }
 

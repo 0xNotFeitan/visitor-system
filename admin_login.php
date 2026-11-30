@@ -2,6 +2,7 @@
 require_once __DIR__ . '/session_bootstrap.php';
 
 require_once 'db.php';
+require_once 'audit_logger.php';
 
 // Do not cache the login page.
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
@@ -362,6 +363,22 @@ $_SESSION['active_session_token'] = $sessionToken;
 
 // Fresh CSRF token for the authenticated session.
 $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+
+// Persist this login as a separate session-history record.
+$adminSessionId = createAdminSessionRecord($conn, $user);
+if ($adminSessionId === null) {
+    error_log('Could not create administrator session history record.');
+    http_response_code(503);
+    exit('Login is temporarily unavailable. Please try again.');
+}
+$_SESSION['admin_session_id'] = $adminSessionId;
+writeAuditLog(
+    $conn,
+    'admin_login',
+    'Administrator signed in.',
+    'admin_session',
+    $adminSessionId
+);
 
                             /*
                              * Clear failures for this username and IP.

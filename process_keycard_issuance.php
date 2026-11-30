@@ -293,6 +293,26 @@ if (
 
     $notificationStmt->close();
 
+    // Audit check-in and keycard issuance in the same transaction.
+    if (!writeAuditLog(
+        $conn,
+        'visitor_checkin_keycard_issued',
+        'Receptionist completed check-in for ' . $visitor['fullname'] . '.',
+        'visitor',
+        (int)$visitorId,
+        [
+            'checkin_status' => 'pending',
+            'keycard_id' => null
+        ],
+        [
+            'checkin_status' => 'checked_in',
+            'keycard_id' => (int)$keycardId,
+            'card_number' => (int)$card['card_number']
+        ]
+    )) {
+        throw new RuntimeException('Could not record completed check-in in audit log.');
+    }
+
     // Commit both changes together.
     if (!$conn->commit()) {
         throw new RuntimeException('Could not commit keycard issuance.');

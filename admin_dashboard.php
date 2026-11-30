@@ -673,7 +673,14 @@ unset($_SESSION['checkout_message']);
         </a>
       <?php endif; ?>
 
-        <?php if ($role === 'super_admin'): ?>
+        <?php if (in_array($role, ['super_admin', 'director'], true)): ?>
+        <a href="audit_logs.php">
+          <span class="nav-icon" aria-hidden="true">▤</span>
+          <span class="nav-label">Audit &amp; Session Logs</span>
+        </a>
+<?php endif; ?>
+
+<?php if ($role === 'super_admin'): ?>
         <a href="admin_management.php">
           <span class="nav-icon" aria-hidden="true">♙</span>
           <span class="nav-label">Administrator Accounts</span>

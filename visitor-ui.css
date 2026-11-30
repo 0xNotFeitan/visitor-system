@@ -1860,3 +1860,315 @@ body.confirmation-page {
         font-size: 21px;
     }
 }
+
+/* =========================================================
+   CONFIRMATION PAGE — RESPONSIVE LAYOUT OVERRIDES
+   Keep these rules after the original confirmation styles.
+   ========================================================= */
+
+body.confirmation-page {
+    box-sizing: border-box;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    width: 100%;
+    min-height: 100vh;
+    margin: 0;
+    padding: 0;
+    background-attachment: fixed;
+}
+
+body.confirmation-page *,
+body.confirmation-page *::before,
+body.confirmation-page *::after {
+    box-sizing: border-box;
+}
+
+body.confirmation-page .visitor-header {
+    flex: 0 0 auto;
+    width: 100%;
+}
+
+body.confirmation-page .confirmation-main {
+    flex: 1 0 auto;
+    width: 100%;
+    max-width: 944px;
+    margin: 36px auto;
+    padding: 0 22px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+body.confirmation-page .confirmation-card,
+body.confirmation-page .confirmation-error-card {
+    width: 100%;
+    min-width: 0;
+}
+
+body.confirmation-page .confirmation-actions {
+    width: 100%;
+    text-align: center;
+}
+
+body.confirmation-page .confirmation-home-btn {
+    max-width: 100%;
+    box-sizing: border-box;
+}
+
+body.confirmation-page .confirmation-info strong,
+body.confirmation-page .confirmation-status-note p,
+body.confirmation-page .confirmation-keycard p {
+    overflow-wrap: anywhere;
+}
+
+body.confirmation-page .visitor-footer {
+    flex: 0 0 auto;
+    width: 100%;
+}
+
+/* Tablet */
+@media (max-width: 850px) {
+    body.confirmation-page .visitor-header {
+        gap: 18px;
+    }
+
+    body.confirmation-page .visitor-nav {
+        gap: 16px;
+    }
+
+    body.confirmation-page .confirmation-main {
+        max-width: 760px;
+        margin: 30px auto;
+        padding-right: 20px;
+        padding-left: 20px;
+    }
+
+    body.confirmation-page .confirmation-card {
+        padding: 34px;
+    }
+}
+
+/* Mobile */
+@media (max-width: 600px) {
+    body.confirmation-page {
+        background-attachment: scroll;
+    }
+
+    body.confirmation-page .visitor-header {
+        min-height: 76px;
+        padding: 12px 0;
+        gap: 10px;
+    }
+
+    body.confirmation-page .university-brand {
+        min-width: 0;
+        gap: 9px;
+    }
+
+    body.confirmation-page .brand-mark {
+        flex: 0 0 40px;
+        width: 40px;
+        height: 40px;
+        border-radius: 11px;
+        font-size: 16px;
+    }
+
+    body.confirmation-page .brand-copy {
+        min-width: 0;
+        gap: 3px;
+    }
+
+    body.confirmation-page .brand-copy strong {
+        font-size: 10px;
+        letter-spacing: .7px;
+        line-height: 1.35;
+    }
+
+    body.confirmation-page .brand-copy small {
+        font-size: 8px;
+        letter-spacing: .8px;
+        line-height: 1.4;
+    }
+
+    body.confirmation-page .visitor-nav {
+        flex: 0 0 auto;
+        gap: 0;
+    }
+
+    body.confirmation-page .visitor-nav > a:not(.staff-login-link) {
+        display: none;
+    }
+
+    body.confirmation-page .visitor-nav .staff-login-link {
+        padding: 9px 10px;
+        gap: 6px;
+        border-radius: 8px;
+        font-size: 11px;
+        white-space: nowrap;
+    }
+
+    body.confirmation-page .confirmation-main {
+        flex: 1 0 auto;
+        width: 100%;
+        margin: 22px auto;
+        padding: 0 14px;
+    }
+
+    body.confirmation-page .confirmation-card {
+        padding: 25px 17px;
+        border-radius: 14px;
+    }
+
+    body.confirmation-page .confirmation-error-card {
+        padding: 30px 19px;
+        border-radius: 14px;
+    }
+
+    body.confirmation-page .confirmation-card .check-circle {
+        width: 64px;
+        height: 64px;
+        margin-bottom: 17px;
+    }
+
+    body.confirmation-page .confirmation-card .check-svg {
+        width: 31px;
+        height: 31px;
+    }
+
+    body.confirmation-page .confirmation-eyebrow {
+        font-size: 9px;
+        letter-spacing: 1px;
+        line-height: 1.6;
+    }
+
+    body.confirmation-page .confirmation-card h1,
+    body.confirmation-page .confirmation-error-card h1 {
+        font-size: 20px;
+        line-height: 1.35;
+        overflow-wrap: anywhere;
+    }
+
+    body.confirmation-page .confirmation-subtitle {
+        font-size: 12px;
+        line-height: 1.65;
+    }
+
+    body.confirmation-page .confirmation-details {
+        margin-top: 24px;
+        padding: 17px 14px;
+        border-radius: 11px;
+    }
+
+    body.confirmation-page .confirmation-section-heading {
+        gap: 9px;
+        margin-bottom: 17px;
+        padding-bottom: 12px;
+    }
+
+    body.confirmation-page .confirmation-section-heading h2 {
+        font-size: 14px;
+    }
+
+    body.confirmation-page .confirmation-info {
+        margin-bottom: 15px;
+    }
+
+    body.confirmation-page .confirmation-info strong {
+        font-size: 13px;
+    }
+
+    body.confirmation-page .confirmation-status-note {
+        gap: 10px;
+        padding: 13px 11px;
+    }
+
+    body.confirmation-page .confirmation-status-note p {
+        font-size: 11px;
+    }
+
+    body.confirmation-page .confirmation-keycard {
+        padding: 14px;
+    }
+
+    body.confirmation-page .confirmation-keycard .keycard-pill {
+        font-size: 18px;
+    }
+
+    body.confirmation-page .confirmation-actions {
+        margin-top: 22px;
+    }
+
+    body.confirmation-page .confirmation-home-btn {
+        display: flex;
+        width: 100%;
+        min-height: 48px;
+        margin: 0;
+        padding: 0 16px;
+        border-radius: 9px;
+        text-align: center;
+        white-space: normal;
+    }
+
+    body.confirmation-page .confirmation-home-btn:hover {
+        transform: none;
+    }
+
+    body.confirmation-page .confirmation-security-note {
+        margin-top: 20px;
+        padding-top: 15px;
+        font-size: 10px;
+    }
+
+    body.confirmation-page .visitor-footer {
+        min-height: auto;
+        padding: 18px 0;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 10px;
+        text-align: center;
+        line-height: 1.7;
+    }
+
+    body.confirmation-page .footer-links {
+        flex-wrap: wrap;
+        justify-content: center;
+        gap: 10px 18px;
+    }
+}
+
+/* Very narrow phones */
+@media (max-width: 360px) {
+    body.confirmation-page .brand-copy strong {
+        font-size: 9px;
+    }
+
+    body.confirmation-page .brand-copy small {
+        font-size: 7px;
+        letter-spacing: .5px;
+    }
+
+    body.confirmation-page .visitor-nav .staff-login-link {
+        padding: 8px;
+        font-size: 10px;
+    }
+
+    body.confirmation-page .confirmation-card {
+        padding-right: 14px;
+        padding-left: 14px;
+    }
+}
+
+/* Respect reduced-motion preferences on this page too. */
+@media (prefers-reduced-motion: reduce) {
+    body.confirmation-page *,
+    body.confirmation-page *::before,
+    body.confirmation-page *::after {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+        animation-duration: .01ms !important;
+        animation-iteration-count: 1 !important;
+    }
+}

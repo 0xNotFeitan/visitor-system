@@ -33,7 +33,7 @@ function perform_keycard_action($conn, $card_id, $action, $value = null) {
 
     try {
         $stmt = $conn->prepare(
-            "SELECT id, is_assigned
+            "SELECT id, card_number, destination_id, is_assigned
              FROM keycards
              WHERE id = ?
              LIMIT 1
@@ -150,6 +150,39 @@ function perform_keycard_action($conn, $card_id, $action, $value = null) {
         }
 
         $stmt->close();
+
+        $newState = null;
+        if ($action === 'delete') {
+            $newState = ['deleted' => true];
+        } elseif ($action === 'edit') {
+            $newState = [
+                'card_number' => (int)$value,
+                'destination_id' => (int)$card['destination_id'],
+                'is_assigned' => (int)$card['is_assigned']
+            ];
+        } elseif ($action === 'reassign') {
+            $newState = [
+                'card_number' => (int)$card['card_number'],
+                'destination_id' => (int)$value,
+                'is_assigned' => (int)$card['is_assigned']
+            ];
+        }
+
+        if (!writeAuditLog(
+            $conn,
+            'keycard_' . $action,
+            'Super Admin / Director performed keycard ' . $action . ' action.',
+            'keycard',
+            (int)$card_id,
+            [
+                'card_number' => (int)$card['card_number'],
+                'destination_id' => (int)$card['destination_id'],
+                'is_assigned' => (int)$card['is_assigned']
+            ],
+            $newState
+        )) {
+            throw new RuntimeException('Could not record keycard action in audit log.');
+        }
 
         if (!$conn->commit()) {
             throw new RuntimeException($conn->error);

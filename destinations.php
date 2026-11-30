@@ -1266,6 +1266,17 @@ if (isset($_SESSION['messages'])) {
     unset($_SESSION['messages']);
 }
 
+if (isset($_SESSION['destination_flash']) && is_array($_SESSION['destination_flash'])) {
+    $destinationFlash = $_SESSION['destination_flash'];
+    unset($_SESSION['destination_flash']);
+    $flashText = (string)($destinationFlash['message'] ?? '');
+    if (($destinationFlash['type'] ?? '') === 'success') {
+        add_success($flashText);
+    } else {
+        add_error($flashText);
+    }
+}
+
 // fetch destinations
 $destinations = [];
 $res = $conn->query("SELECT id, name FROM destinations ORDER BY name ASC");
@@ -1540,6 +1551,25 @@ if (!$stmt) {
                             <input type="hidden" name="card_id" value="<?= $r['id'] ?>">
                             <button type="submit" class="small-btn danger">Delete</button>
                           </form>
+
+<?php if (($_SESSION['role'] ?? '') === 'super_admin' && (int)$r['is_assigned'] === 1): ?>
+                          <form method="POST" action="superadmin_keycard_checkout.php"
+                                style="display:block;margin-top:8px;padding-top:8px;border-top:1px solid #eee;"
+                                onsubmit="return confirm('Confirm the physical keycard has been returned before checking out the visitor and releasing this card.');">
+                            <input type="hidden" name="csrf_token" value="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+                            <input type="hidden" name="keycard_id" value="<?= (int)$r['id'] ?>">
+                            <label style="display:block;font-size:12px;margin-bottom:4px;">
+                              <input type="checkbox" name="physical_returned" value="yes" required>
+                              Physical card returned
+                            </label>
+                            <input type="text" name="reason" minlength="10" maxlength="255"
+                                   placeholder="Reason for recovery checkout" required
+                                   style="width:100%;box-sizing:border-box;padding:6px;border:1px solid #ddd;border-radius:6px;">
+                            <button type="submit" class="small-btn danger" style="margin-top:5px;">
+                              Recover &amp; Check Out
+                            </button>
+                          </form>
+<?php endif; ?>
                         </td>
                       </tr>
 <?php

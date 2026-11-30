@@ -54,6 +54,7 @@ if ($scopeDestinationId <= 0) {
     FROM notifications
     WHERE user_id = ?
       AND destination_id = ?
+      AND type <> 'new_visitor'
 ";  
 
     $countStmt = $conn->prepare($countSql);
@@ -102,6 +103,7 @@ if (!$error && $totalRows > 0) {
         LEFT JOIN destinations d ON d.id = n.destination_id
         WHERE n.user_id = ?
           AND n.destination_id = ?
+          AND n.type <> 'new_visitor'
         ORDER BY n.created_at DESC, n.id DESC
         LIMIT ? OFFSET ?
     ";

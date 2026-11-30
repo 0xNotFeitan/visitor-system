@@ -491,111 +491,66 @@ $expiresAt = $isAlternate
     $stmt = null;
 
 
-    // Prepare the appropriate notification.
+    // Alternate submissions are visitor messages and remain visible to
+    // the assigned Director / Destination Admin. Normal registrations do
+    // not create an arrival notification until Reception completes check-in.
     if ($isAlternate) {
-
         $notificationType = 'visitor_message';
         $notificationTitle = 'New Visitor Message';
-
         $notificationMessage =
             "New message from visitor: {$fullname}. Subject: {$messageSubject}.";
 
-    } else {
-
-        $notificationType = 'new_visitor';
-        $notificationTitle = 'New Visitor';
-
-        $notificationMessage =
-            "New visitor: {$fullname} heading to your destination.";
-
-    }
-
-
-     // Notify Directors only for Director's Office (destination 1).
-    // Destination Admins receive notifications only for their assigned destination.
-    // Super Admins are deliberately excluded.
-    $recipientStmt = $conn->prepare(
-        "SELECT id
-         FROM users
-         WHERE destination_id = ?
-           AND (
-               role = 'destination_admin'
-               OR (role = 'director' AND destination_id = 1)
-           )"
-    );
-
-    if (!$recipientStmt) {
-        throw new RuntimeException(
-            'Could not prepare notification recipients.'
+        $recipientStmt = $conn->prepare(
+            "SELECT id
+             FROM users
+             WHERE destination_id = ?
+               AND (
+                   role = 'destination_admin'
+                   OR (role = 'director' AND destination_id = 1)
+               )"
         );
-    }
+        if (!$recipientStmt) {
+            throw new RuntimeException('Could not prepare notification recipients.');
+        }
+        $recipientStmt->bind_param('i', $destinationId);
+        if (!$recipientStmt->execute()) {
+            throw new RuntimeException('Could not load notification recipients.');
+        }
+        $recipients = $recipientStmt->get_result();
 
-    $recipientStmt->bind_param('i', $destinationId);
-
-    if (!$recipientStmt->execute()) {
-        throw new RuntimeException(
-            'Could not load notification recipients.'
+        $notificationStmt = $conn->prepare(
+            'INSERT INTO notifications
+             (user_id, visitor_id, destination_id, type, title, priority, message, is_read)
+             VALUES (?, ?, ?, ?, ?, ?, ?, 0)'
         );
-    }
-
-    $recipients = $recipientStmt->get_result();
-
-
-    $notificationStmt = $conn->prepare(
-        'INSERT INTO notifications
-        (
-            user_id,
-            visitor_id,
-            destination_id,
-            type,
-            title,
-            priority,
-            message,
-            is_read
-        )
-        VALUES (?, ?, ?, ?, ?, ?, ?, 0)'
-    );
-
-    if (!$notificationStmt) {
-        throw new RuntimeException(
-            'Could not prepare notification insert.'
-        );
-    }
-
-    $priority = 'normal';
-
-    while ($recipient = $recipients->fetch_assoc()) {
-
-        $recipientId = (int) $recipient['id'];
-
-        $notificationStmt->bind_param(
-            'iiissss',
-            $recipientId,
-            $visitorId,
-            $destinationId,
-            $notificationType,
-            $notificationTitle,
-            $priority,
-            $notificationMessage
-        );
-
-        if (!$notificationStmt->execute()) {
-            throw new RuntimeException(
-                'Could not save notification.'
-            );
+        if (!$notificationStmt) {
+            throw new RuntimeException('Could not prepare notification insert.');
         }
 
+        $priority = 'normal';
+        while ($recipient = $recipients->fetch_assoc()) {
+            $recipientId = (int)$recipient['id'];
+            $notificationStmt->bind_param(
+                'iiissss',
+                $recipientId,
+                $visitorId,
+                $destinationId,
+                $notificationType,
+                $notificationTitle,
+                $priority,
+                $notificationMessage
+            );
+            if (!$notificationStmt->execute()) {
+                throw new RuntimeException('Could not save visitor message notification.');
+            }
+        }
+        $notificationStmt->close();
+        $notificationStmt = null;
+        $recipientStmt->close();
+        $recipientStmt = null;
     }
 
-
-    $notificationStmt->close();
-    $notificationStmt = null;
-
-    $recipientStmt->close();
-    $recipientStmt = null;
-
-
-    // Commit visitor record and notifications together.
+    // Commit visitor record and any alternate-message notification together.
     if (!$conn->commit()) {
         throw new RuntimeException(
             'Could not commit visitor transaction.'

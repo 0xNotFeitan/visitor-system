@@ -1,3 +1,6 @@
+# Composer dependencies
+/vendor/
+
 # Local environment and credentials
 .env
 .env.*

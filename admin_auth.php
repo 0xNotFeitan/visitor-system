@@ -1,8 +1,5 @@
 <?php
-// Start the session if one has not already been started.
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/session_bootstrap.php';
 
 // Prevent protected pages from being cached.
 header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');

@@ -594,12 +594,16 @@ if (in_array($messagesRole, ['director', 'destination_admin'], true)) {
     }
 }
 
+if (empty($_SESSION['csrf_token'])) {
+    $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+}
+
 unset($_SESSION['checkout_message']);
 
 ?>
 
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
   <title>Admin Dashboard</title>
   <link rel="stylesheet" href="style.css">
@@ -616,13 +620,13 @@ unset($_SESSION['checkout_message']);
 
     <nav class="admin-nav">
       <a href="admin_dashboard.php" class="active">
-        <span class="nav-icon">▦</span>
+        <span class="nav-icon" aria-hidden="true">▦</span>
         <span class="nav-label">Dashboard</span>
       </a>
 
 <?php if (in_array($role, ['director', 'destination_admin'], true)): ?>
     <a href="messages.php">
-        <span class="nav-icon">✉</span>
+        <span class="nav-icon" aria-hidden="true">✉</span>
         <span class="nav-label">Messages</span>
 
 <span
@@ -643,7 +647,7 @@ unset($_SESSION['checkout_message']);
     )
 ): ?>
     <a href="admin_notifications.php">
-<span class="nav-icon">🔔︎</span>
+<span class="nav-icon" aria-hidden="true">🔔︎</span>
         <span class="nav-label">Notifications</span>
 
 <span
@@ -662,18 +666,25 @@ unset($_SESSION['checkout_message']);
           $_SESSION['role'] === 'director'
       ): ?>
         <a href="destinations.php">
-          <span class="nav-icon">⌂</span>
+          <span class="nav-icon" aria-hidden="true">⌂</span>
           <span class="nav-label">Manage Destinations</span>
         </a>
       <?php endif; ?>
 
+        <?php if ($role === 'super_admin'): ?>
+        <a href="admin_management.php">
+          <span class="nav-icon" aria-hidden="true">♙</span>
+          <span class="nav-label">Administrator Accounts</span>
+        </a>
+        <?php endif; ?>
+
       <a href="backup_records.php">
-        <span class="nav-icon">⇩</span>
+        <span class="nav-icon" aria-hidden="true">⇩</span>
         <span class="nav-label">Export Records</span>
       </a>
 
       <a href="logout.php" class="nav-logout">
-        <span class="nav-icon">↪</span>
+        <span class="nav-icon" aria-hidden="true">↪</span>
         <span class="nav-label">Logout</span>
       </a>
     </nav>
@@ -767,6 +778,7 @@ unset($_SESSION['checkout_message']);
                 Manage Destinations
             </a>
 
+            <a href="admin_management.php">Administrator Accounts</a>
             <a href="backup_records.php">
                 Export Records
             </a>
@@ -850,21 +862,23 @@ unset($_SESSION['checkout_message']);
 <section class="dashboard-feature-grid">
     <section id="liveDashboardNotifications" class="notification-panel" aria-labelledby="dashboardNotificationsTitle">
     <div class="notification-panel-header">
-        <h3 id="dashboardNotificationsTitle">
+        <h2 id="dashboardNotificationsTitle">
             Notifications
             <?php if ($unreadNotificationCount > 0): ?>
                 (<?= $unreadNotificationCount > 99
                     ? '99+'
                     : $unreadNotificationCount ?> unread)
             <?php endif; ?>
-        </h3>
+        </h2>
 
-        <a
-            href="admin_notifications.php"
-            class="notification-panel-link"
-        >
-            View notification history
-        </a>
+        <div class="notification-panel-actions">
+        <button type="button" id="enablePushNotifications" class="notification-panel-link push-notification-button"
+            data-csrf="<?= htmlspecialchars($_SESSION['csrf_token'], ENT_QUOTES, 'UTF-8') ?>">
+            Enable push notifications
+        </button>
+        <a href="admin_notifications.php" class="notification-panel-link">View notification history</a>
+        </div>
+        <p id="pushNotificationStatus" role="status" aria-live="polite"></p>
     </div>
 
     <?php if ($notificationError): ?>
@@ -879,13 +893,13 @@ unset($_SESSION['checkout_message']);
 
             <article class="notification-item <?= (int)$notification['is_read'] === 0 ? 'unread' : '' ?>">
 
-                <h4>
+                <h3>
                     <?= htmlspecialchars(
                         (string)($notification['title'] ?? ''),
                         ENT_QUOTES,
                         'UTF-8'
                     ) ?>
-                </h4>
+                </h2>
 
                 <p>
                     <?= htmlspecialchars(
@@ -1008,7 +1022,7 @@ if (empty($_SESSION['csrf_token'])) {
 }
 ?>
 <div class="availability-card" id="liveDashboardAvailability">
-        <h3>My Availability</h3>
+        <h2>My Availability</h2>
 
     <p>
         Controls whether visitors can check in to
@@ -1016,7 +1030,8 @@ if (empty($_SESSION['csrf_token'])) {
     </p>
 
     <div class="availability-controls">
-        <select id="availabilityStatus">
+        <label class="sr-only" for="availabilityStatus">Availability status</label>
+        <select id="availabilityStatus" aria-label="Availability status">
             <option value="available" <?= ($av['availability_status'] ?? 'available') === 'available' ? 'selected' : '' ?>>
                 Available
             </option>
@@ -1346,6 +1361,27 @@ if (empty($_SESSION['csrf_token'])) {
 
 
 <script>
+document.addEventListener('submit', function (event) {
+    const form = event.target;
+
+    if (
+        !form.matches ||
+        !form.matches('form[action="checkout.php"]')
+    ) {
+        return;
+    }
+
+    const button = form.querySelector('.checkout-btn');
+
+    if (!button || button.disabled) {
+        return;
+    }
+
+    button.disabled = true;
+    button.textContent = 'CHECKING OUT...';
+    button.setAttribute('aria-busy', 'true');
+});
+
 document.addEventListener('DOMContentLoaded', function () {
     const notification = document.getElementById('checkoutNotification');
 
@@ -1480,14 +1516,26 @@ document.addEventListener('DOMContentLoaded', function () {
             });
 
             const responseText = await response.text();
+            const contentType = response.headers.get('content-type') || '';
 
             let data;
 
             try {
                 data = JSON.parse(responseText);
-            } catch {
+            } catch (parseError) {
+                // Keep the raw response in the browser console for diagnosis.
+                // Do not display server HTML or PHP paths in the page.
+                console.error('Availability endpoint returned a non-JSON response.', {
+                    httpStatus: response.status,
+                    contentType: contentType,
+                    responseBody: responseText.slice(0, 1200)
+                });
+
                 throw new Error(
-                    'The server returned an unexpected response.'
+                    'Availability request failed (HTTP ' + response.status +
+                    ', ' + (contentType || 'unknown response type') +
+                    '). Open the browser Console (F12) and check the ' +
+                    '“Availability endpoint returned a non-JSON response” entry.'
                 );
             }
 
@@ -1563,6 +1611,11 @@ const missingSection = sections.some(function (id) {
                 }
             });
 
+            const pushButton = document.getElementById('enablePushNotifications');
+            if (pushButton && window.refreshVisitorPushButton) {
+                window.refreshVisitorPushButton(pushButton);
+            }
+
             // Refresh sidebar unread counters.
             updateBadge('messageUnreadBadge', updatedDocument);
             updateBadge('notificationUnreadBadge', updatedDocument);
@@ -1608,6 +1661,104 @@ const missingSection = sections.some(function (id) {
     window.setInterval(refreshDashboard, refreshInterval);
 });
 
+</script>
+<script>
+(function () {
+  function decodeBase64Url(value) {
+    const padding = '='.repeat((4 - value.length % 4) % 4);
+    const base64 = (value + padding).replace(/-/g, '+').replace(/_/g, '/');
+    const raw = window.atob(base64);
+    const output = new Uint8Array(raw.length);
+    for (let i = 0; i < raw.length; i++) output[i] = raw.charCodeAt(i);
+    return output;
+  }
+
+  async function sendSubscription(action, subscription, csrfToken) {
+    const response = await fetch('push_subscriptions.php', {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {
+        'Content-Type': 'application/json',
+        'X-CSRF-Token': csrfToken
+      },
+      body: JSON.stringify({
+        action: action,
+        endpoint: subscription ? subscription.endpoint : undefined,
+        subscription: subscription ? subscription.toJSON() : undefined
+      })
+    });
+    const result = await response.json();
+    if (!response.ok || !result.success) {
+      throw new Error(result.error || 'Could not update push notification settings.');
+    }
+    return result;
+  }
+
+  async function refreshPushButton(button) {
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
+      button.disabled = true;
+      button.textContent = 'Push notifications unavailable';
+      return;
+    }
+    try {
+      const registration = await navigator.serviceWorker.register('/service-worker.js');
+      const subscription = await registration.pushManager.getSubscription();
+      button.textContent = subscription ? 'Disable push notifications' : 'Enable push notifications';
+      button.dataset.subscribed = subscription ? '1' : '0';
+    } catch (error) {
+      button.disabled = true;
+      button.textContent = 'Push setup unavailable';
+    }
+  }
+
+  window.refreshVisitorPushButton = refreshPushButton;
+
+  document.addEventListener('DOMContentLoaded', function () {
+    const button = document.getElementById('enablePushNotifications');
+    if (button) refreshPushButton(button);
+  });
+
+  document.addEventListener('click', async function (event) {
+    const button = event.target.closest('#enablePushNotifications');
+    if (!button || button.disabled) return;
+    const status = document.getElementById('pushNotificationStatus');
+    const csrfToken = button.dataset.csrf || '';
+    button.disabled = true;
+
+    try {
+      const registration = await navigator.serviceWorker.register('/service-worker.js');
+      let subscription = await registration.pushManager.getSubscription();
+
+      if (subscription) {
+        await sendSubscription('unsubscribe', subscription, csrfToken);
+        await subscription.unsubscribe();
+        button.textContent = 'Enable push notifications';
+        button.dataset.subscribed = '0';
+        if (status) status.textContent = 'Push notifications disabled for this browser.';
+      } else {
+        const permission = await Notification.requestPermission();
+        if (permission !== 'granted') throw new Error('Allow notifications in your browser to receive visitor arrival alerts.');
+
+        const keyResponse = await fetch('push_public_key.php', { credentials: 'same-origin', cache: 'no-store' });
+        const keyData = await keyResponse.json();
+        if (!keyResponse.ok || !keyData.publicKey) throw new Error(keyData.error || 'Push notifications are not configured.');
+
+        subscription = await registration.pushManager.subscribe({
+          userVisibleOnly: true,
+          applicationServerKey: decodeBase64Url(keyData.publicKey)
+        });
+        await sendSubscription('subscribe', subscription, csrfToken);
+        button.textContent = 'Disable push notifications';
+        button.dataset.subscribed = '1';
+        if (status) status.textContent = 'Push notifications enabled. You will be alerted after the receptionist checks in a visitor.';
+      }
+    } catch (error) {
+      if (status) status.textContent = error.message || 'Could not update push notifications.';
+    } finally {
+      button.disabled = false;
+    }
+  });
+})();
 </script>
 </body>
 </html>

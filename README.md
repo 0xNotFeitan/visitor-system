@@ -1,229 +1,161 @@
 # Visitor Management System
 
-A web-based Visitor Management System built with PHP and MySQL to streamline visitor registration, check-in, check-out, keycard allocation, visitor tracking, and administrative management.
+A web-based Visitor Management System built with **PHP, MySQL, HTML, CSS, and JavaScript**. The application supports visitor registration, front-desk check-in and check-out, keycard allocation, destination-based administration, visitor messaging, notifications, and administrative oversight.
 
-The application uses role-based access control to ensure administrators can access only the functions and records appropriate to their responsibilities.
+This is an ongoing software development project. The repository contains the application source code and a fresh-install database schema.
 
-## Features
+## Project at a Glance
 
-- Visitor registration and check-in
-- Token-based visitor confirmation
-- Visitor check-out and keycard release
-- Visitor record management and export
+- **Application:** Visitor Management System
+- **Backend:** PHP
+- **Database:** MySQL
+- **Local development:** XAMPP
+- **Deployment platform:** Vercel (remote Preview/production environments are configured separately)
+- **Repository:** [0xNotFeitan/visitor-system](https://github.com/0xNotFeitan/visitor-system)
+- **Status:** Active development; testing and deployment hardening are ongoing
+
+## Main Features
+
+### Visitor operations
+- Visitor registration for normal and alternate/queued visits
+- Visitor confirmation and tracking references
+- Receptionist review of pending registrations
+- Keycard issuance for eligible normal visits
+- Check-out and keycard release
+- Visitor record filtering and export
+
+### Administration
+- Role-based administrator authentication
+- First-time setup for the initial Super Admin account
 - Destination management
-- Administrator account and role management
-- Destination-specific administration
-- Administrator availability management
+- Keycard inventory and assignment management
+- Destination availability/status management
 - Visitor messages and message tracking
-- Notification management
-- Visitor activity tracking
-- Visitor record export (CSV and JSON)
+- Notifications for authorized destination administrators
 - Administrative dashboards
-- First-time Super Admin account setup
-- Secure password hashing and verification
-- Session-based authentication
+
+### Security and access control
+- Password hashing and verification
+- Prepared database statements
+- CSRF protection on protected operations
+- Session authentication and active-session-token checks
+- Login rate limiting
+- Input validation and output escaping
+- Role- and destination-scoped access restrictions
+- Local configuration excluded from version control
+
+Security features are implemented in the application, but they should not be treated as a substitute for a complete security assessment. The project must be tested before being used with real visitor information.
+
+## Administrative Roles
+
+The application currently defines four roles:
+
+| Role | Main responsibilities |
+|---|---|
+| **Super Admin** | System-level administration, administrator accounts, and destination management |
+| **Director** | Oversight of the Director's Office and its visitor activity |
+| **Destination Admin** | Administration and visitor activity for an assigned destination |
+| **Receptionist** | Front-desk visitor processing, pending check-in review, keycard issuance, and checkout |
+
+Access to records and administrative actions is restricted according to the user's role and destination assignment. Receptionists have a focused front-desk workflow rather than access to administrator notification history or the Messages inbox.
 
 ## Screenshots
 
-### 1. Visitor Check-In Form
+### Visitor Check-In Form
 
 ![Visitor Check-In Form](screenshots/visitor-checkin.png)
 
-### 2. Check-In Success Confirmation
+### Check-In Confirmation
 
 ![Check-In Success Confirmation](screenshots/checkin-success.png)
-
-## User Roles and Access
-
-The system implements four administrative roles:
-
-### Super Admin
-- Highest level of system administration.
-- Manages administrator accounts and system-level functions.
-- Can manage destinations.
-- Does not have access to visitor notification history or the Messages inbox.
-
-### Director
-- Manages and oversees the Director's Office.
-- Has destination management privileges.
-- Can access notifications and visitor messages belonging to Director's Office (destination ID 1).
-
-### Destination Admin
-- Manages activities associated with an assigned destination.
-- Can manage availability for their destination.
-- Can access notifications and visitor messages belonging to their assigned destination.
-
-### Receptionist
-- Handles front-desk visitor operations.
-- Issues keycards and checks visitors out.
-- Does not have access to notification history or the Messages inbox.
-
-Access restrictions are enforced by the application and are not intended to rely solely on hiding interface elements.
 
 ## Technology Stack
 
 - **PHP** — Server-side application logic
-- **MySQL** — Database management
-- **HTML5** — Application structure
-- **CSS3** — Styling and interface
-- **JavaScript** — Client-side functionality
-- **XAMPP** — Local development environment
+- **MySQL** — Relational database
+- **HTML5** — Page structure
+- **CSS3** — Responsive interface styling
+- **JavaScript** — Client-side interactions
+- **XAMPP** — Local Apache, PHP, and MySQL development environment
+- **Vercel** — Remote deployment environment
 
-## Project Structure
+## Repository Structure
 
-```text
-visitor-system/
-├── admin_auth.php
-├── admin_dashboard.php
-├── admin_login.php
-├── admin_notifications.php
-├── admin-ui.css
-├── backup_records.php
-├── change_password.php
-├── checkout.php
-├── confirmation.php
-├── db.php
-├── destinations.php
-├── expire_pending_checkins.php
-├── export_data.php
-├── get_destination_availability.php
-├── index.php
-├── issue_keycard.php
-├── logout.php
-├── mark_notifications.php
-├── message_details.php
-├── messages.php
-├── pending_checkin_expiry.php
-├── process_keycard_issuance.php
-├── setup.php
-├── submit.php
-├── track_message.php
-├── update_availability.php
-├── visitor-ui.css
-├── visitor_availability.css
-├── visitor_availability.js
-├── style.css
-├── ui_logo-removebg-preview.png
-├── Picture2.png
-├── .gitignore
-├── database/
-│   └── visitor_system.sql
-└── screenshots/
-    ├── checkin-success.png
-    └── visitor-checkin.png
-```
+The repository is organized around PHP application pages, shared stylesheets, database installation files, and screenshots. Key files include:
 
-`app_config.php` is a local configuration file and is intentionally excluded from version control. Create or retain it in the project root on each development or deployment environment.
+| File or directory | Purpose |
+|---|---|
+| `index.php`, `submit.php` | Visitor registration |
+| `confirmation.php` | Visitor confirmation and status display |
+| `admin_login.php`, `admin_auth.php` | Administrator login and authorization |
+| `admin_dashboard.php` | Role-aware administration dashboard |
+| `checkout.php` | Visitor checkout and related export response |
+| `issue_keycard.php`, `process_keycard_issuance.php` | Keycard issuance workflow |
+| `destinations.php` | Destination administration |
+| `messages.php`, `message_details.php`, `track_message.php` | Visitor message workflows |
+| `admin_notifications.php`, `mark_notifications.php` | Notification history and read actions |
+| `database/visitor_system.sql` | Fresh-install database schema |
+| `screenshots/` | Project screenshots |
 
-## Database
+## Local Installation (XAMPP)
 
-The application uses a MySQL database named:
+These instructions are for a **fresh local development installation**.
 
-```text
-visitor_db
-```
+### 1. Install and start XAMPP
 
-The database installation script is:
+Install XAMPP with Apache, PHP, and MySQL. Start Apache and MySQL from the XAMPP Control Panel.
 
-```text
-database/visitor_system.sql
-```
-
-The schema includes the following tables:
-
-- `users`
-- `visitors`
-- `destinations`
-- `keycards`
-- `notifications`
-- `login_attempts`
-- `admin_availability_log`
-- `installation_status`
-
-The SQL file provides the database structure and initial installation data. It does not contain default administrator login credentials.
-
-## Installation
-
-The following instructions describe a local XAMPP installation.
-
-### 1. Install XAMPP
-
-Install XAMPP with Apache and MySQL.
-
-### 2. Clone the Repository
+### 2. Clone the repository
 
 ```bash
 git clone https://github.com/0xNotFeitan/visitor-system.git
 ```
 
-Place the project inside the XAMPP `htdocs` directory.
-
-Example:
+Place the project in your XAMPP `htdocs` directory. For example:
 
 ```text
 C:\xampp\htdocs\visitor-system
 ```
 
-### 3. Start Apache and MySQL
+### 3. Create a fresh database
 
-Open the XAMPP Control Panel and start:
-
-- Apache
-- MySQL
-
-### 4. Create a Database
-
-Open phpMyAdmin:
+Open phpMyAdmin at:
 
 ```text
 http://localhost/phpmyadmin/
 ```
 
-Create a new, empty database named:
+Create an empty database named:
 
 ```text
 visitor_db
 ```
 
-Import the SQL file:
+Import:
 
 ```text
 database/visitor_system.sql
 ```
 
-Select the newly created database before importing.
+**Important:** The installation SQL is intended for a fresh database. Do not import it over an existing database containing visitor records. Back up any existing data before performing database maintenance.
 
-**Important:** The installation SQL is intended for a fresh database. Do not import it into an existing database containing visitor records.
+### 4. Configure the application
 
-### 5. Configure the Database Connection
+Create or configure `app_config.php` in the project root with the database connection settings for your local environment.
 
-Database connection settings are maintained in:
+The local configuration file is intentionally excluded from version control. Never commit database passwords, API keys, session secrets, or other environment-specific credentials.
 
-```text
-app_config.php
-```
+### 5. Create the first Super Admin
 
-Configure the database host, username, password, and database name for your local MySQL environment.
-
-Keep local configuration and credentials out of version control.
-
-### 6. Create the First Super Admin Account
-
-After importing the database and configuring the connection, open:
+After the database and configuration are ready, open:
 
 ```text
 http://localhost/visitor-system/setup.php
 ```
 
-The setup page allows you to choose the initial Super Admin username and password.
+Use the setup page to create the initial Super Admin account. There are no default administrator credentials in the installation database. The setup process is designed to be completed once.
 
-The password is securely hashed before storage. After successful initialization, the setup process is disabled.
-
-There are no default administrator credentials in the database seed.
-
-The initial Super Admin can subsequently create other administrator accounts through the application.
-
-### 7. Open the Application
+### 6. Open the application
 
 Visit:
 
@@ -231,55 +163,50 @@ Visit:
 http://localhost/visitor-system/
 ```
 
-Administrators can access the management interface through the administrator login page.
+Use the administrator login page to access the management interface.
 
-## Security
+## Database
 
-The application includes security-related measures such as:
+The default local database name is `visitor_db`. The installation schema is maintained at:
 
-- Prepared SQL statements for database operations
-- Password hashing and verification
-- Role-based access control
-- Session-based authentication
-- Active session token verification
-- CSRF protection on protected operations
-- Login rate limiting
-- Input validation and output escaping
-- Destination-based access restrictions
-- Sanitized database installation data
-- Local configuration excluded from version control
+```text
+database/visitor_system.sql
+```
 
-These measures are part of the application's implementation and should be independently tested before production deployment.
+The schema includes the core application tables for users, visitors, destinations, keycards, notifications, login attempts, availability logs, and installation status.
 
-### Sensitive Data
+The SQL file is an installation schema, **not a backup of a live or production database**. Do not use it to overwrite a database containing real visitor records.
 
-Real visitor records, database credentials, and generated backup files must not be committed to the repository.
+## Deployment and Environments
 
-The `.gitignore` file excludes sensitive local configuration and generated data files.
+Local XAMPP development is kept separate from remote deployment environments. The remote application uses environment-specific configuration and services; local credentials and remote secrets must not be committed to this repository.
 
-The database SQL supplied with the project is intended for installation and development, not as a production database backup.
+The project has a Preview development workflow so changes can be reviewed before they are considered for production. A successful GitHub commit does not, by itself, mean that the corresponding Vercel deployment has completed successfully.
 
-## Local Development
+Do not use a Preview environment with real visitor data. Use test accounts and test records for demonstrations and reviews.
 
-The project is developed using a local XAMPP environment.
+## Development Status and Next Steps
 
-The local development environment includes:
+The application has working implementations across its main visitor and administration workflows. Development is continuing, with remaining work focused on:
 
-- Apache
-- MySQL
-- PHP
-- phpMyAdmin
+- End-to-end functional and role-based testing
+- Responsive interface review across mobile, tablet, and desktop
+- Security and deployment checks
+- Documentation for installation and deployment
+- Final staging and production-readiness review
 
-Local development should remain separate from any future online staging or production deployment.
+Features and deployment status may change as development progresses. This README describes the project at a high level and is not a guarantee that every workflow has completed final acceptance testing.
 
-## Project Status
+## Responsible Use
 
-**Development status:** Ongoing development / Academic Project
+Before using the application in a real organization:
 
-The application implements visitor management, administrator authentication, role-based access control, destination management, keycard management, visitor messaging, notifications, availability management, and CSV/JSON visitor record export.
-
-Further interface improvements, comprehensive testing, and deployment preparation remain part of the development roadmap.
+- Complete functional, authorization, and security testing.
+- Use secure production credentials and environment variables.
+- Configure backups and a tested recovery process.
+- Protect visitor personal information and limit access to authorized staff.
+- Do not publish real visitor records, credentials, database dumps, or private deployment secrets.
 
 ## License
 
-This project is provided for educational and project-development purposes.
+No open-source license has been specified for this repository. Unless a license is added, do not assume that the source code is licensed for reuse, redistribution, or commercial use.

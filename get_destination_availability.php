@@ -1,9 +1,6 @@
 <?php
 
-// Start the visitor session if one has not already been started.
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+require_once __DIR__ . '/session_bootstrap.php';
 
 // Return JSON responses without caching.
 header('Content-Type: application/json; charset=utf-8');

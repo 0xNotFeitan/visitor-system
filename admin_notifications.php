@@ -8,7 +8,7 @@ $userId = (int) ($_SESSION['user_id'] ?? 0);
 
 // Super Admin and Receptionists do not have access to notification history.
 if (in_array($role, ['super_admin', 'receptionist'], true)) {
-header('Location: admin_notifications.php');
+header('Location: admin_dashboard.php');
 exit;
 }
 
@@ -272,13 +272,13 @@ $lastRow = min($offset + $perPage, $totalRows);
             <span><strong>Visitor Management</strong><small>Administration</small></span>
         </a>
         <nav class="admin-nav" aria-label="Main navigation">
-            <a href="admin_dashboard.php"><span class="nav-icon">⌂</span>Dashboard</a>
-            <a href="admin_dashboard.php"><span class="nav-icon">♙</span>Visitor Records</a>
+            <a href="admin_dashboard.php"><span class="nav-icon" aria-hidden="true">⌂</span>Dashboard</a>
+            <a href="admin_dashboard.php"><span class="nav-icon" aria-hidden="true">♙</span>Visitor Records</a>
 <?php if ($role === 'director'): ?>
-    <a href="destinations.php"><span class="nav-icon">⌖</span>Destinations</a>
+    <a href="destinations.php"><span class="nav-icon" aria-hidden="true">⌖</span>Destinations</a>
 <?php endif; ?>
-            <a class="active" href="admin_notifications.php" aria-current="page"><span class="nav-icon">♧</span>Notifications</a>
-            <a href="logout.php" class="nav-logout"><span class="nav-icon">↪</span>Logout</a>
+            <a class="active" href="admin_notifications.php" aria-current="page"><span class="nav-icon" aria-hidden="true">♧</span>Notifications</a>
+            <a href="logout.php" class="nav-logout"><span class="nav-icon" aria-hidden="true">↪</span>Logout</a>
         </nav>
         <div class="sidebar-footer">University Visitor<br>Management System</div>
     </aside>

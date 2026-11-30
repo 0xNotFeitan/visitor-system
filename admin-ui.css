@@ -12,7 +12,7 @@
   --admin-surface: #ffffff;
   --admin-border: #e1e8f2;
   --admin-text: #172b4d;
-  --admin-muted: #667892;
+  --admin-muted: #526176;
   --admin-radius: 14px;
   --admin-shadow: 0 4px 18px rgba(16, 45, 82, .055);
 }
@@ -1182,8 +1182,14 @@ body.admin-layout .checkout-btn {
     transition: background .18s ease, transform .18s ease;
 }
 
-body.admin-layout .checkout-btn:hover {
+body.admin-layout .checkout-btn:hover:not(:disabled) {
     transform: translateY(-1px);
+}
+
+body.admin-layout .checkout-btn:disabled {
+    opacity: .65;
+    cursor: wait;
+    transform: none;
 }
 
 /* ---------- MOBILE REFINEMENTS ---------- */
@@ -2056,7 +2062,7 @@ body.destinations-page .top-actions h2 {
 }
 
 body.destinations-page .muted {
-    color: #718096;
+    color: #526176;
     font-size: 12px;
     line-height: 1.6;
 }
@@ -3253,4 +3259,410 @@ body.admin-layout.dashboard-page #availabilityResult {
         width: 100%;
         min-height: 45px;
     }
+}
+
+
+/* Destination management — match the shared admin shell and dashboard. */
+body.admin-layout.destinations-page {
+  min-height: 100vh;
+  padding: 26px 30px 40px;
+  background: var(--admin-page);
+  color: var(--admin-text);
+}
+.destinations-main {
+  width: 100%;
+  max-width: 1500px;
+  margin: 0 auto;
+  padding: 0;
+}
+.destinations-page .top-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin: 0 0 20px;
+  padding: 22px 26px;
+  border: 1px solid var(--admin-border);
+  border-radius: 15px;
+  background: #fff;
+  box-shadow: var(--admin-shadow);
+}
+.destinations-page .top-actions h2 {
+  margin: 0 0 6px;
+  color: var(--admin-navy);
+  font-size: 23px;
+  font-weight: 700;
+}
+.destinations-page .muted {
+  color: #526176;
+}
+.destinations-page .toolbar {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+.destinations-page .toolbar a,
+.destinations-page .small-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 38px;
+  padding: 8px 13px;
+  border: 1px solid #c8d5e5;
+  border-radius: 8px;
+  background: #fff;
+  color: #173d69;
+  font-size: 12px;
+  font-weight: 650;
+  text-decoration: none;
+  cursor: pointer;
+}
+.destinations-page .small-btn:hover,
+.destinations-page .toolbar a:hover {
+  background: #edf4ff;
+  border-color: #1769e0;
+}
+.destinations-page .small-btn.success {
+  background: #1769e0;
+  border-color: #1769e0;
+  color: #fff;
+}
+.destinations-page .small-btn.success:hover {
+  background: #1058c7;
+}
+.destinations-page .small-btn.danger {
+  background: #a61b1b;
+  border-color: #a61b1b;
+  color: #fff;
+}
+.destinations-page .small-btn.danger:hover {
+  background: #861515;
+}
+.destinations-page .card {
+  margin: 0 0 18px;
+  padding: 22px;
+  border: 1px solid var(--admin-border);
+  border-radius: 14px;
+  background: #fff;
+  box-shadow: var(--admin-shadow);
+}
+.destinations-page .card > form:first-child {
+  gap: 10px !important;
+}
+.destinations-page input:not([type="hidden"]),
+.destinations-page select {
+  min-height: 38px;
+  border: 1px solid #9aaac0 !important;
+  border-radius: 7px !important;
+  background: #fff;
+  color: #172b4d;
+  font: inherit;
+  font-size: 12px;
+}
+.destinations-page input:focus-visible,
+.destinations-page select:focus-visible,
+.destinations-page button:focus-visible,
+.destinations-page a:focus-visible {
+  outline: 3px solid #1769e0;
+  outline-offset: 2px;
+}
+.destinations-page table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  color: #263b57;
+  font-size: 12px;
+}
+.destinations-page table > thead th,
+.destinations-page table > tbody > tr > td {
+  padding: 13px 12px;
+  border-bottom: 1px solid #e1e8f2;
+  vertical-align: top;
+}
+.destinations-page table > thead th {
+  background: #102d52;
+  color: #fff;
+  text-align: left;
+  font-weight: 650;
+}
+.destinations-page table > tbody > tr:nth-child(even) > td {
+  background: #f8fafd;
+}
+.destinations-page table > tbody > tr:hover > td {
+  background: #f0f5fc;
+}
+.destinations-page .messages .ok,
+.destinations-page .messages .err {
+  margin: 0 0 12px;
+  padding: 12px 15px;
+  border-radius: 9px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.destinations-page .messages .ok {
+  background: #e8f7ee;
+  border: 1px solid #9ccfb0;
+  color: #14532d;
+}
+.destinations-page .messages .err {
+  background: #fff0f0;
+  border: 1px solid #e5aaaa;
+  color: #8b1111;
+}
+.destinations-page .delete-keycards-choice {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  max-width: 260px;
+  margin: 0 0 7px;
+  color: #7f1d1d;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1.45;
+}
+.destinations-page .delete-keycards-choice input {
+  width: 16px;
+  min-height: 16px;
+  margin: 1px 0 0;
+  flex: 0 0 auto;
+}
+.destinations-page .destination-delete-form {
+  padding: 9px;
+  border: 1px solid #f0caca;
+  border-radius: 9px;
+  background: #fff8f8;
+}
+.destinations-page .destination-delete-form .small-btn.danger {
+  width: 100%;
+}
+.destinations-page details > summary {
+  padding: 7px 0;
+  color: #174a84;
+  font-weight: 650;
+  cursor: pointer;
+}
+.destinations-page .back-link {
+  color: #174a84;
+  font-weight: 650;
+}
+@media (max-width: 900px) {
+  body.admin-layout.destinations-page {
+    padding: 16px;
+  }
+  .destinations-page .card {
+    padding: 14px;
+    overflow-x: auto;
+  }
+}
+@media (max-width: 560px) {
+  .destinations-page .top-actions {
+    padding: 17px;
+  }
+  .destinations-page .top-actions h2 {
+    font-size: 20px;
+  }
+}
+
+
+/* Dashboard text contrast for Director, Destination Admin and Super Admin views. */
+body.admin-layout.dashboard-page .admin-content,
+body.admin-layout.dashboard-page .admin-content label,
+body.admin-layout.dashboard-page .admin-content .summary-label,
+body.admin-layout.dashboard-page .admin-content .section-heading h2,
+body.admin-layout.dashboard-page .admin-content .record-count,
+body.admin-layout.dashboard-page .admin-content .filter-bar a,
+body.admin-layout.dashboard-page .admin-content .admin-filters label,
+body.admin-layout.dashboard-page .admin-content .availability-card,
+body.admin-layout.dashboard-page .admin-content .notification-item,
+body.admin-layout.dashboard-page .admin-content .pending-empty-state {
+  color: #263b57;
+}
+body.admin-layout.dashboard-page .admin-content .topbar-eyebrow,
+body.admin-layout.dashboard-page .admin-content .summary-card small,
+body.admin-layout.dashboard-page .admin-content .section-heading p,
+body.admin-layout.dashboard-page .admin-content .quick-actions-label,
+body.admin-layout.dashboard-page .admin-content .pending-heading p,
+body.admin-layout.dashboard-page .admin-content .pending-empty-state p,
+body.admin-layout.dashboard-page .admin-content .notification-item p,
+body.admin-layout.dashboard-page .admin-content .notification-item small,
+body.admin-layout.dashboard-page .admin-content .availability-card > p {
+  color: #46566d;
+}
+body.admin-layout.dashboard-page .admin-content .availability-controls input::placeholder {
+  color: #526176;
+  opacity: 1;
+}
+body.admin-layout.dashboard-page .admin-content .live-status-separator {
+  color: #64748b;
+}
+body.admin-layout.dashboard-page .admin-content .filter-bar a.active {
+  color: #fff;
+}
+
+/* Dashboard accessibility: keep secondary labels readable on white surfaces. */
+body.admin-layout.dashboard-page .topbar-eyebrow,
+body.admin-layout.dashboard-page .summary-card small,
+body.admin-layout.dashboard-page .section-heading p,
+body.admin-layout.dashboard-page .quick-actions-label,
+body.admin-layout.dashboard-page .pending-heading p,
+body.admin-layout.dashboard-page .pending-empty-state p {
+  color: #526176;
+}
+body.admin-layout.dashboard-page .availability-controls input::placeholder {
+  color: #526176;
+  opacity: 1;
+}
+
+/* Destination management uses the same sidebar, topbar and content frame. */
+body.admin-layout.destinations-page {
+  padding: 0;
+}
+body.admin-layout.destinations-page .admin-content {
+  margin: 26px 30px 40px;
+  padding: 24px;
+}
+.destinations-page .destinations-main {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  box-shadow: none;
+}
+
+
+/* Brand lockup: keep the administration subtitle on its own line. */
+body.admin-layout .admin-brand strong,
+body.admin-layout .admin-brand small {
+  display: block;
+}
+body.admin-layout .admin-brand small {
+  margin-top: 3px;
+  color: #dbe8f8;
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.3;
+}
+
+/* Higher-contrast dashboard supporting text and notification controls. */
+body.admin-layout.dashboard-page .summary-card small,
+body.admin-layout.dashboard-page .section-heading p,
+body.admin-layout.dashboard-page .notification-item p,
+body.admin-layout.dashboard-page .notification-item small,
+body.admin-layout.dashboard-page .availability-card p,
+body.admin-layout.dashboard-page .pending-empty-state p,
+body.admin-layout.dashboard-page .record-count,
+body.admin-layout.dashboard-page .admin-filters label {
+  color: #46566d;
+}
+body.admin-layout.dashboard-page .notification-panel-header h2 {
+  margin: 0;
+  color: #172b4d;
+  font-size: 17px;
+}
+.notification-panel-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 9px;
+}
+body.admin-layout.dashboard-page .push-notification-button {
+  border: 1px solid #0b4b91;
+  background: #fff;
+  color: #0b4b91;
+  cursor: pointer;
+  font: inherit;
+}
+body.admin-layout.dashboard-page .push-notification-button:hover {
+  background: #edf4ff;
+}
+body.admin-layout.dashboard-page .push-notification-button:disabled {
+  opacity: .7;
+  cursor: not-allowed;
+}
+#pushNotificationStatus {
+  min-height: 18px;
+  margin: 8px 0 0;
+  color: #334155;
+  font-size: 12px;
+}
+
+/* Messages: explicit dark text and accessible links/statuses on light surfaces. */
+body.admin-layout.messages-page .messages-heading,
+body.admin-layout.messages-page .messages-summary,
+body.admin-layout.messages-page .messages-table,
+body.admin-layout.messages-page .messages-empty {
+  color: #263b57;
+}
+body.admin-layout.messages-page .messages-heading p,
+body.admin-layout.messages-page .messages-summary span,
+body.admin-layout.messages-page .messages-empty p {
+  color: #46566d;
+}
+body.admin-layout.messages-page .messages-filters a,
+body.admin-layout.messages-page .message-open-link,
+body.admin-layout.messages-page .messages-pagination a {
+  color: #0b4b91;
+}
+body.admin-layout.messages-page .messages-filters a.active,
+body.admin-layout.messages-page .messages-pagination a.active {
+  background: #0b4b91;
+  border-color: #0b4b91;
+  color: #fff;
+}
+body.admin-layout.messages-page .messages-table th {
+  background: #102d52;
+  color: #fff;
+}
+body.admin-layout.messages-page .message-status {
+  color: #334155;
+}
+body.admin-layout.messages-page .message-status.unread {
+  background: #ffedd5;
+  color: #7c2d12;
+}
+
+/* Message details: improve muted text and link contrast. */
+body.admin-layout.message-details-page .message-details-content,
+body.admin-layout.message-details-page .message-details-content p,
+body.admin-layout.message-details-page .message-details-content small {
+  color: #334155;
+}
+body.admin-layout.message-details-page .message-back-link,
+body.admin-layout.message-details-page .message-details-content a {
+  color: #0b4b91;
+}
+
+/* Notification history: readable links, badges and muted helper text. */
+body.admin-layout.admin-notifications .notifications-page,
+body.admin-layout.admin-notifications .notification-table td {
+  color: #263b57;
+}
+body.admin-layout.admin-notifications .back-link,
+body.admin-layout.admin-notifications .page-link {
+  color: #0b4b91;
+  border-color: #0b4b91;
+}
+body.admin-layout.admin-notifications .back-link:hover,
+body.admin-layout.admin-notifications .page-link:hover,
+body.admin-layout.admin-notifications .page-link.active {
+  background: #0b4b91;
+  color: #fff;
+}
+body.admin-layout.admin-notifications .read-status.unread {
+  background: #dbeafe;
+  color: #123e7c;
+}
+body.admin-layout.admin-notifications .pagination .disabled {
+  color: #526176;
+}
+body.admin-layout.admin-notifications .notifications-page > p,
+body.admin-layout.admin-notifications .pagination-info,
+body.admin-layout.admin-notifications .notice {
+  color: #46566d;
 }

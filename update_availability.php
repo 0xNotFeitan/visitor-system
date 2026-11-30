@@ -1,8 +1,47 @@
 <?php
-// Start the session if one has not already been started.
-if (session_status() === PHP_SESSION_NONE) {
-    session_start();
-}
+// Buffer bootstrap output so even early session/database failures remain JSON.
+ob_start();
+
+register_shutdown_function(static function (): void {
+    $output = ob_get_contents();
+
+    if ($output === false || $output === '') {
+        return;
+    }
+
+    json_decode($output, true);
+    if (json_last_error() === JSON_ERROR_NONE) {
+        return;
+    }
+
+    $lastError = error_get_last();
+    if ($lastError !== null) {
+        error_log(
+            'Availability endpoint shutdown error: ' .
+            ($lastError['message'] ?? 'Unknown PHP error')
+        );
+    }
+
+    error_log('Availability endpoint emitted a non-JSON response: ' . substr($output, 0, 1200));
+    ob_clean();
+
+    if (!headers_sent()) {
+        header('Content-Type: application/json; charset=utf-8');
+        header('Cache-Control: no-store, no-cache, must-revalidate, max-age=0');
+        if (http_response_code() < 400) {
+            http_response_code(500);
+        }
+    }
+
+    echo json_encode([
+        'success' => false,
+        'error' => 'The availability service could not complete the request. Please check the server logs or contact the administrator.'
+    ]);
+});
+
+// Use the shared session bootstrap so local and Vercel Preview
+// requests read the same authenticated session and CSRF token.
+require_once __DIR__ . '/session_bootstrap.php';
 
 // Return consistent JSON responses.
 header('Content-Type: application/json; charset=utf-8');

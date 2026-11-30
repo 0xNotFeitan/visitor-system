@@ -1,5 +1,5 @@
 <?php
-session_start();
+require_once __DIR__ . '/session_bootstrap.php';
 
 require_once 'db.php';
 
@@ -74,6 +74,7 @@ unset($_SESSION['visitor_flash']);
 
 
 
+<main id="main-content">
 <div class="visitor-layout">
 
     <section class="visitor-intro">
@@ -549,6 +550,7 @@ unset($_SESSION['visitor_flash']);
     </div>
 
     </div><!-- /.visitor-layout -->
+</main>
 
     <footer class="visitor-footer">
         <span>© University of Ibadan · Visitor Management System</span>

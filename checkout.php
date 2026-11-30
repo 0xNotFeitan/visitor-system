@@ -227,6 +227,27 @@ $stmt->bind_param(
         $timeOut
     ];
 
+    // Record the completed checkout in the same transaction.
+    if (!writeAuditLog(
+        $conn,
+        'visitor_checkout',
+        'Receptionist checked out visitor ' . $visitor['fullname'] . '.',
+        'visitor',
+        (int)$visitor['id'],
+        [
+            'checkin_status' => 'checked_in',
+            'time_out' => null,
+            'keycard_id' => $visitor['keycard_id']
+        ],
+        [
+            'checkin_status' => 'checked_out',
+            'time_out' => $timeOut,
+            'keycard_id' => $visitor['keycard_id']
+        ]
+    )) {
+        throw new RuntimeException('Could not record visitor checkout in audit log.');
+    }
+
     // Commit visitor checkout and keycard release together.
     if (!$conn->commit()) {
         throw new RuntimeException('Could not commit checkout transaction.');

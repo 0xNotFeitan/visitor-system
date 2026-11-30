@@ -87,7 +87,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                         if ($duplicate) throw new DomainException('That username is already in use.');
                         throw new RuntimeException($conn->error);
                     }
+                    $createdUserId = (int)$conn->insert_id;
                     $insert->close();
+                    if (!writeAuditLog(
+                        $conn,
+                        'administrator_created',
+                        'Created administrator account ' . $username . '.',
+                        'administrator',
+                        $createdUserId,
+                        null,
+                        ['username' => $username, 'role' => $role, 'destination_id' => $destinationId]
+                    )) {
+                        error_log('Administrator account created but audit record could not be saved.');
+                    }
                     $_SESSION['account_credentials'] = [
                         'username' => $username,
                         'password' => $temporaryPassword,
@@ -142,6 +154,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             accountMessage('error', 'Unable to prepare the account update.');
                         } else {
                             if ($update->execute() && $update->affected_rows >= 0) {
+                                if (!writeAuditLog(
+                                    $conn,
+                                    'administrator_role_or_destination_changed',
+                                    'Updated administrator role or destination assignment.',
+                                    'administrator',
+                                    (int)$userId,
+                                    ['role' => $existing['role']],
+                                    ['role' => $role, 'destination_id' => $destinationId]
+                                )) {
+                                    error_log('Administrator assignment changed but audit record could not be saved.');
+                                }
                                 accountMessage('success', 'Account assignment updated. The administrator must sign in again.');
                             } else {
                                 accountMessage('error', 'Unable to update that account.');
@@ -178,6 +201,17 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                     $usernameStmt->execute();
                     $target = $usernameStmt->get_result()->fetch_assoc();
                     $usernameStmt->close();
+                    if (!writeAuditLog(
+                        $conn,
+                        'administrator_password_reset',
+                        'Reset password for administrator account ' . (string)$target['username'] . '.',
+                        'administrator',
+                        (int)$userId,
+                        null,
+                        ['password_reset' => true, 'must_change_password' => true]
+                    )) {
+                        error_log('Administrator password reset completed but audit record could not be saved.');
+                    }
                     $_SESSION['account_credentials'] = [
                         'username' => $target['username'],
                         'password' => $temporaryPassword,
@@ -386,6 +420,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                             throw new RuntimeException('The destination could not be deleted.');
                         }
                         $deleteDestinationStmt->close();
+                    }
+
+                    if (!writeAuditLog(
+                        $conn,
+                        'administrator_deleted',
+                        'Deleted administrator account ' . (string)$targetAccount['username'] . '.',
+                        'administrator',
+                        (int)$userId,
+                        [
+                            'username' => (string)$targetAccount['username'],
+                            'role' => (string)$targetAccount['role'],
+                            'destination_id' => $targetAccount['destination_id']
+                        ],
+                        ['deleted' => true]
+                    )) {
+                        throw new RuntimeException('Could not record administrator deletion in audit log.');
                     }
 
                     if (!$conn->commit()) throw new RuntimeException('Could not commit account deletion.');

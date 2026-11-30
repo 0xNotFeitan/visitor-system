@@ -346,6 +346,18 @@ try {
                     }
                 }
 
+                if ($transaction_ok && !writeAuditLog(
+                    $conn,
+                    'destination_created',
+                    'Created destination ' . $name . ' and its initial administrator.',
+                    'destination',
+                    $destination_id,
+                    null,
+                    ['name' => $name]
+                )) {
+                    $transaction_ok = false;
+                }
+
                 if ($transaction_ok && $conn->commit()) {
                     $_SESSION['reset_credentials'] = [
                         'username' => $username,
@@ -542,6 +554,18 @@ try {
 
                     $update_dest->close();
 
+                    if (!writeAuditLog(
+                        $conn,
+                        'destination_updated',
+                        'Updated destination name.',
+                        'destination',
+                        (int)$dest_id,
+                        ['name' => $history_name],
+                        ['name' => $name]
+                    )) {
+                        throw new RuntimeException('Could not record destination update in audit log.');
+                    }
+
                     if (!$conn->commit()) {
                         throw new RuntimeException('Destination update commit failed: ' . $conn->error);
                     }
@@ -692,6 +716,18 @@ try {
                         throw new RuntimeException('Destination delete did not affect exactly one row.');
                     }
                     $deleteDestination->close();
+
+                    if (!writeAuditLog(
+                        $conn,
+                        'destination_deleted',
+                        'Deleted destination ' . $destinationName . ' and its eligible unassigned keycards.',
+                        'destination',
+                        (int)$dest_id,
+                        ['name' => $destinationName],
+                        ['deleted' => true]
+                    )) {
+                        throw new RuntimeException('Could not record destination deletion in audit log.');
+                    }
 
                     if (!$conn->commit()) throw new RuntimeException('Could not commit destination deletion.');
                     add_success('Destination “' . $destinationName . '” and its eligible unassigned keycards were deleted.');

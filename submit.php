@@ -490,6 +490,22 @@ $expiresAt = $isAlternate
     $stmt->close();
     $stmt = null;
 
+    // Record registration as an audit event, not as an arrival notification.
+    if (!writeAuditLog(
+        $conn,
+        'visitor_registered',
+        ($isAlternate ? 'Visitor submitted an alternate message: ' : 'Visitor registered for a normal check-in: ') . $fullname . '.',
+        'visitor',
+        (int)$visitorId,
+        null,
+        [
+            'visitor_type' => $visitorType,
+            'destination_id' => (int)$destinationId,
+            'submission_type' => $isAlternate ? 'alternate_message' : 'normal_checkin'
+        ]
+    )) {
+        throw new RuntimeException('Could not record visitor registration in audit log.');
+    }
 
     // Alternate submissions are visitor messages and remain visible to
     // the assigned Director / Destination Admin. Normal registrations do

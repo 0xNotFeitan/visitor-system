@@ -235,14 +235,7 @@ if (
     // Super Admins and Receptionists are deliberately excluded.
 
     $notificationMessage =
-        $visitor['fullname'] .
-        ' has completed check-in and has been issued keycard ' .
-        str_pad(
-            (string)$card['card_number'],
-            6,
-            '0',
-            STR_PAD_LEFT
-        ) . '.';
+        $visitor['fullname'] . ' is heading to your destination.';
 
     $notificationStmt = $conn->prepare(
         "INSERT INTO notifications
